@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>מדריך לפתרון המשימה הדיגיטלית ושליחה ל-Gemini</title>
+    <title>מדריך לפתרון משימה דיגיטלית ושליחה ל-Gemini</title>
     <style>
         :root {
             --primary: #4f46e5;
@@ -58,7 +58,6 @@
             padding: 1.75rem;
             margin-bottom: 1.5rem;
             box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-            position: relative;
         }
         .step-badge {
             display: inline-block;
@@ -78,8 +77,11 @@
         p {
             margin-bottom: 1rem;
         }
+        ul {
+            margin-right: 1.5rem;
+            margin-bottom: 1rem;
+        }
         .code-wrapper {
-            position: relative;
             background: var(--code-bg);
             border-radius: 8px;
             padding: 1rem;
@@ -90,7 +92,7 @@
         pre {
             color: var(--code-text);
             font-family: 'Consolas', 'Monaco', monospace;
-            font-size: 0.9rem;
+            font-size: 0.95rem;
             overflow-x: auto;
             white-space: pre-wrap;
             word-break: break-all;
@@ -101,17 +103,16 @@
             padding: 1rem;
             border-radius: 6px;
             margin: 1rem 0;
-            position: relative;
         }
         .copy-btn {
             background: var(--primary);
             color: white;
             border: none;
-            padding: 0.5rem 1rem;
+            padding: 0.55rem 1.1rem;
             border-radius: 6px;
             cursor: pointer;
             font-weight: 600;
-            font-size: 0.85rem;
+            font-size: 0.9rem;
             transition: background 0.2s;
             display: inline-flex;
             align-items: center;
@@ -123,27 +124,13 @@
         .copy-btn.copied {
             background: var(--success);
         }
-        .input-group {
-            margin: 1rem 0;
-            display: flex;
-            flex-direction: column;
-            gap: 0.5rem;
-        }
-        input[type="text"] {
-            padding: 0.75rem;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            font-size: 0.95rem;
-            direction: ltr;
-            width: 100%;
-        }
         .note {
-            background: #fffbeb;
-            border: 1px solid #fde68a;
-            color: #92400e;
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            color: #0369a1;
             padding: 0.85rem;
             border-radius: 8px;
-            font-size: 0.9rem;
+            font-size: 0.92rem;
             margin-top: 0.75rem;
         }
         footer {
@@ -158,66 +145,56 @@
 
 <div class="container">
     <header>
-        <h1>מדריך מהיר: יחידת קשרים לוגיים 🚀</h1>
-        <p>איך לפתור את היחידה אוטומטית, להוריד קובץ תוצאות ולשלוח ל-Gemini</p>
+        <h1>מדריך מהיר: יחידת לימוד דיגיטלית 🚀</h1>
+        <p>איך להוריד את תוכן היחידה אוטומטית ולשלוח ל-Gemini</p>
     </header>
 
     <!-- שלב 1 -->
     <div class="step-card">
         <span class="step-badge">שלב 1</span>
-        <h2>פתיחת הקונסול (Console) בדפדפן</h2>
-        <p>היכנסו לעמוד של יחידת הלימוד ("קשרים לוגיים: תרגול מתקדם") ופתחו את כלי המפתחים של הדפדפן:</p>
+        <h2>פתיחת הקונסול ובחירת הקשר (Frame) של היחידה</h2>
+        <p>היכנסו לעמוד של יחידת הלימוד ופתחו את כלי המפתחים של הדפדפן:</p>
         <ul>
             <li><strong>Windows / Linux:</strong> לחצו על <code>F12</code> או <code>Ctrl + Shift + J</code></li>
             <li><strong>Mac:</strong> לחצו על <code>Cmd + Option + J</code></li>
         </ul>
-        <p style="margin-top: 0.5rem;">עברו ללשונית <strong>Console</strong> בחלק העליון של החלונית שנפתחה.</p>
+        <p>עברו ללשונית <strong>Console</strong> בחלק העליון של החלונית שנפתחה.</p>
+        <div class="note">
+            🎯 <strong>חשוב מאוד!</strong> בחלק העליון של לשונית ה-Console (ליד כפתור הניקוי 🚫), לחצו על התפריט הנפתח (החץ הקטן שכתוב עליו <code>top</code>) ובחרו מתוכו את המסגרת (iframe) של יחידת הלימוד עצמה, כדי שהסקריפט ירוץ בתוך התוכן של היחידה.
+        </div>
     </div>
 
     <!-- שלב 2 -->
     <div class="step-card">
         <span class="step-badge">שלב 2</span>
-        <h2>הרצת הסקריפט הקצר דרך GitHub Raw</h2>
-        <p>הדביקו כאן את קישור ה-<strong>Raw</strong> של הקובץ <code>solver.js</code> מתוך מאגר ה-GitHub שלכם, והפקודה תתעדכן אוטומטית:</p>
-        
-        <div class="input-group">
-            <input type="text" id="rawUrlInput" placeholder="https://raw.githubusercontent.com/USERNAME/REPO/main/solver.js" oninput="updateCommand()">
-        </div>
+        <h2>הדבקת הפקודה והרצה</h2>
+        <p>לחצו על כפתור ההעתקה, הדביקו את הפקודה בתוך שורת הקונסול ולחצו <strong>Enter</strong>:</p>
 
         <div class="code-wrapper">
-            <pre id="consoleCmd">fetch("https://raw.githubusercontent.com/USERNAME/REPO/main/solver.js").then(r=>r.text()).then(eval)</pre>
+            <pre id="consoleCmd">fetch("PASTE_YOUR_RAW_URL_HERE").then(r=>r.text()).then(eval)</pre>
         </div>
         <button class="copy-btn" onclick="copyText('consoleCmd', this)">📋 העתק פקודה לקונסול</button>
-
-        <div class="note">
-            💡 <strong>טיפ:</strong> אם הדפדפן חוסם הדבקה בקונסול בפעם הראשונה, הקלידו ידנית <code>allow pasting</code> ולחצו Enter, ורק אז הדביקו את הפקודה.
-        </div>
     </div>
 
     <!-- שלב 3 -->
     <div class="step-card">
         <span class="step-badge">שלב 3</span>
         <h2>הורדת הקובץ ושליחה ל-Gemini</h2>
-        <p>לאחר הרצת הפקודה, הסקריפט יאסוף את כל השאלות והתשובות מהעמוד ויוריד אליכם למחשב קובץ טקסט/JSON מסודר.</p>
+        <p>לאחר לחיצה על Enter, יירד אליכם למחשב קובץ בשם <code>unit-summary-for-gemini.txt</code>.</p>
         <p>פתחו שיחה חדשה ב-<strong>Gemini</strong>, גררו אליה את הקובץ שירד, והדביקו את הפרומפט הבא:</p>
 
         <div class="prompt-box">
-            <p id="geminiPrompt" style="margin-bottom: 0.75rem; font-weight: 500;">היי Gemini! צירפתי קובץ שחולץ מתוך יחידת לימוד בנושא קשרים לוגיים. אנא סכם עבורי את כל הנושאים המרכזיים, הצג את טבלת מילות הקישור בצורה ברורה, ובדוק האם כל הפתרונות שמופיעים בקובץ נכונים. אם יש טעויות או הסברים שכדאי להרחיב לקראת מבחן – פרט אותם בצורה ידידותית.</p>
+            <p id="geminiPrompt" style="margin-bottom: 0.75rem; font-weight: 500;">היי Gemini! צירפתי קובץ שחולץ מתוך יחידת לימוד דיגיטלית. אנא סכם עבורי את כל הנושאים המרכזיים, הצג את החומר בצורה מסודרת וברורה, ובדוק האם הפתרונות או התשובות שמופיעים בקובץ נכונים. אם יש טעויות, שאלות פתוחות שצריך לפתור או הסברים שכדאי להרחיב לקראת מבחן – פרט אותם בצורה ידידותית.</p>
             <button class="copy-btn" onclick="copyText('geminiPrompt', this)">📋 העתק פרומפט ל-Gemini</button>
         </div>
     </div>
 
     <footer>
-        נבנה לשימוש סטטי ומהיר • בהצלחה בתרגול!
+        נבנה לשימוש סטטי ומהיר • בהצלחה בלמידה!
     </footer>
 </div>
 
 <script>
-    function updateCommand() {
-        const url = document.getElementById('rawUrlInput').value.trim() || 'https://raw.githubusercontent.com/USERNAME/REPO/main/solver.js';
-        document.getElementById('consoleCmd').textContent = `fetch("${url}").then(r=>r.text()).then(eval)`;
-    }
-
     function copyText(elementId, btn) {
         const text = document.getElementById(elementId).textContent;
         navigator.clipboard.writeText(text).then(() => {
