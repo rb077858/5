@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מדריך לפתרון המשימה הדיגיטלית ושליחה ל-Gemini</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --secondary: #0ea5e9;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --code-bg: #0f172a;
+            --code-text: #38bdf8;
+            --success: #10b981;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 2rem 1rem;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+            padding: 2rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.3);
+        }
+        header h1 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        .step-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.75rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            position: relative;
+        }
+        .step-badge {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            font-weight: bold;
+            padding: 0.25rem 0.85rem;
+            border-radius: 999px;
+            font-size: 0.9rem;
+            margin-bottom: 0.75rem;
+        }
+        h2 {
+            font-size: 1.35rem;
+            margin-bottom: 0.75rem;
+            color: var(--text);
+        }
+        p {
+            margin-bottom: 1rem;
+        }
+        .code-wrapper {
+            position: relative;
+            background: var(--code-bg);
+            border-radius: 8px;
+            padding: 1rem;
+            margin: 1rem 0;
+            direction: ltr;
+            text-align: left;
+        }
+        pre {
+            color: var(--code-text);
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.9rem;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .prompt-box {
+            background: #f1f5f9;
+            border-right: 4px solid var(--primary);
+            padding: 1rem;
+            border-radius: 6px;
+            margin: 1rem 0;
+            position: relative;
+        }
+        .copy-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: background 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .copy-btn:hover {
+            background: var(--primary-hover);
+        }
+        .copy-btn.copied {
+            background: var(--success);
+        }
+        .input-group {
+            margin: 1rem 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        input[type="text"] {
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            direction: ltr;
+            width: 100%;
+        }
+        .note {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            color: #92400e;
+            padding: 0.85rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            margin-top: 0.75rem;
+        }
+        footer {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-top: 2rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>מדריך מהיר: יחידת קשרים לוגיים 🚀</h1>
+        <p>איך לפתור את היחידה אוטומטית, להוריד קובץ תוצאות ולשלוח ל-Gemini</p>
+    </header>
+
+    <!-- שלב 1 -->
+    <div class="step-card">
+        <span class="step-badge">שלב 1</span>
+        <h2>פתיחת הקונסול (Console) בדפדפן</h2>
+        <p>היכנסו לעמוד של יחידת הלימוד ("קשרים לוגיים: תרגול מתקדם") ופתחו את כלי המפתחים של הדפדפן:</p>
+        <ul>
+            <li><strong>Windows / Linux:</strong> לחצו על <code>F12</code> או <code>Ctrl + Shift + J</code></li>
+            <li><strong>Mac:</strong> לחצו על <code>Cmd + Option + J</code></li>
+        </ul>
+        <p style="margin-top: 0.5rem;">עברו ללשונית <strong>Console</strong> בחלק העליון של החלונית שנפתחה.</p>
+    </div>
+
+    <!-- שלב 2 -->
+    <div class="step-card">
+        <span class="step-badge">שלב 2</span>
+        <h2>הרצת הסקריפט הקצר דרך GitHub Raw</h2>
+        <p>הדביקו כאן את קישור ה-<strong>Raw</strong> של הקובץ <code>solver.js</code> מתוך מאגר ה-GitHub שלכם, והפקודה תתעדכן אוטומטית:</p>
+        
+        <div class="input-group">
+            <input type="text" id="rawUrlInput" placeholder="https://raw.githubusercontent.com/USERNAME/REPO/main/solver.js" oninput="updateCommand()">
+        </div>
+
+        <div class="code-wrapper">
+            <pre id="consoleCmd">fetch("https://raw.githubusercontent.com/USERNAME/REPO/main/solver.js").then(r=>r.text()).then(eval)</pre>
+        </div>
+        <button class="copy-btn" onclick="copyText('consoleCmd', this)">📋 העתק פקודה לקונסול</button>
+
+        <div class="note">
+            💡 <strong>טיפ:</strong> אם הדפדפן חוסם הדבקה בקונסול בפעם הראשונה, הקלידו ידנית <code>allow pasting</code> ולחצו Enter, ורק אז הדביקו את הפקודה.
+        </div>
+    </div>
+
+    <!-- שלב 3 -->
+    <div class="step-card">
+        <span class="step-badge">שלב 3</span>
+        <h2>הורדת הקובץ ושליחה ל-Gemini</h2>
+        <p>לאחר הרצת הפקודה, הסקריפט יאסוף את כל השאלות והתשובות מהעמוד ויוריד אליכם למחשב קובץ טקסט/JSON מסודר.</p>
+        <p>פתחו שיחה חדשה ב-<strong>Gemini</strong>, גררו אליה את הקובץ שירד, והדביקו את הפרומפט הבא:</p>
+
+        <div class="prompt-box">
+            <p id="geminiPrompt" style="margin-bottom: 0.75rem; font-weight: 500;">היי Gemini! צירפתי קובץ שחולץ מתוך יחידת לימוד בנושא קשרים לוגיים. אנא סכם עבורי את כל הנושאים המרכזיים, הצג את טבלת מילות הקישור בצורה ברורה, ובדוק האם כל הפתרונות שמופיעים בקובץ נכונים. אם יש טעויות או הסברים שכדאי להרחיב לקראת מבחן – פרט אותם בצורה ידידותית.</p>
+            <button class="copy-btn" onclick="copyText('geminiPrompt', this)">📋 העתק פרומפט ל-Gemini</button>
+        </div>
+    </div>
+
+    <footer>
+        נבנה לשימוש סטטי ומהיר • בהצלחה בתרגול!
+    </footer>
+</div>
+
+<script>
+    function updateCommand() {
+        const url = document.getElementById('rawUrlInput').value.trim() || 'https://raw.githubusercontent.com/USERNAME/REPO/main/solver.js';
+        document.getElementById('consoleCmd').textContent = `fetch("${url}").then(r=>r.text()).then(eval)`;
+    }
+
+    function copyText(elementId, btn) {
+        const text = document.getElementById(elementId).textContent;
+        navigator.clipboard.writeText(text).then(() => {
+            const originalText = btn.textContent;
+            btn.textContent = '✅ הועתק!';
+            btn.classList.add('copied');
+            setTimeout(() => {
+                btn.textContent = originalText;
+                btn.classList.remove('copied');
+            }, 2000);
+        });
+    }
+</script>
+
+</body>
+</html>
