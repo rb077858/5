@@ -115,16 +115,17 @@ export function setupGame({ quotes, people, acc, colorOf }) {
     const days = fresh ? (me && me.day === T - 1 ? (me.days || 0) + 1 : 1) : me.days;
     const dayBonus = fresh ? dayBonusFor(days) : null;
     const gift = cfg.giftDay === T ? (cfg.gift || 0) : 0;
+    const mine = fresh ? 0 : me.gift || 0;   // energy the admin gave just me today
     const used = fresh ? 0 : me.used, earned = fresh ? dayBonus : me.earned;
-    const max = (cfg.daily ?? 10) + gift + earned;
-    return { T, fresh, days, dayBonus, gift, used, earned, max, left: Math.max(0, max - used) };
+    const max = (cfg.daily ?? 10) + gift + mine + earned;
+    return { T, fresh, days, dayBonus, gift: gift + mine, mine, used, earned, max, left: Math.max(0, max - used) };
   }
   function record(ok, gain, earn) {
     const v = view(), u = acc.state.user;
     const n = {
       name: u ? `${u.firstName} ${(u.lastName || '')[0] || ''}.`.trim() : 'אורח',
       total: (me?.total || 0) + gain, day: v.T, dayPts: (v.fresh ? 0 : me.dayPts || 0) + gain,
-      used: v.used + 1, earned: v.earned + (earn ? 1 : 0),
+      used: v.used + 1, earned: v.earned + (earn ? 1 : 0), gift: v.mine,
       correct: (me?.correct || 0) + (ok ? 1 : 0), answered: (me?.answered || 0) + 1,
       best: Math.max(me?.best || 0, g?.streak || 0), days: v.days,
     };
@@ -140,15 +141,27 @@ export function setupGame({ quotes, people, acc, colorOf }) {
     await F.setDoc(F.doc(db, 'scores', acc.state.acct), { ...n, at: F.serverTimestamp() });
   }
 
-  let g = null, timer = 0;
+  let g = null, timer = 0, unsubs = [];
   async function open() {
     root.hidden = false; document.body.classList.add('g-lock');
     requestAnimationFrame(() => root.classList.add('on'));
     stage.innerHTML = '<div class="g-count" style="font-size:3rem">⚡</div>';
     await load();
     intro();
+    watch();
+  }
+  // live: gifts the admin gives or takes back show up right away
+  async function watch() {
+    unsubs.forEach(f => f()); unsubs = [];
+    try {
+      const { db, F } = await acc.fb();
+      const refresh = () => { if (root.hidden) return; if (!g) { if ($('.g-intro', stage)) intro(); } else { const en = $('.g-en .g-left', stage); if (en) en.textContent = view().left; setProg(view()); } };
+      unsubs.push(F.onSnapshot(F.doc(db, 'config', 'game'), s => { cfg = { daily: 10, ...(s.data() || {}) }; refresh(); }, () => {}));
+      if (!guest()) unsubs.push(F.onSnapshot(F.doc(db, 'scores', acc.state.acct), s => { if (s.exists()) { me = s.data(); refresh(); } }, () => {}));
+    } catch {}
   }
   function close() {
+    unsubs.forEach(f => f()); unsubs = [];
     clearInterval(timer); clearInterval(clock); g = null;
     root.classList.remove('on'); document.body.classList.remove('g-lock');
     setTimeout(() => { root.hidden = true; }, 250);

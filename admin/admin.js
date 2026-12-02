@@ -95,7 +95,7 @@ async function enter(user) {
     S.users = demoUsers();
     S.site = { pages: { quotes: { access: 'verified' }, luz: { access: 'guest' }, milim: { access: 'guest' } } };
     S.quotes = { people: { 'איתי כהן': ['כהנוביץ'] }, quotes: [{ id: 'q0001', date: '2026-10-26', by: 'איתי כהן', text: 'ציטוט לדוגמה' }, { id: 'q0002', date: '2026-11-02', lines: [{ by: 'איתי כהן', text: 'מה?' }, { by: 'יוסי לוי', text: 'כלום' }] }] };
-    { const T = gameToday(); S.scores = [{ id: 'demo1', name: 'איתי כ.', total: 5830, day: T, dayPts: 1240, used: 8, earned: 2, correct: 31, answered: 40, best: 7, days: 3 }, { id: 'demo2', name: 'נועם א.', total: 2210, day: T - 1, dayPts: 900, used: 10, earned: 0, correct: 14, answered: 20, best: 4, days: 1 }]; }
+    { const T = gameToday(); S.scores = [{ id: 'demo1', name: 'איתי כ.', total: 5830, day: T, dayPts: 1240, used: 8, earned: 2, gift: 3, correct: 31, answered: 40, best: 7, days: 3 }, { id: 'demo2', name: 'נועם א.', total: 2210, day: T - 1, dayPts: 900, used: 10, earned: 0, correct: 14, answered: 20, best: 4, days: 1 }]; }
     S.game = { daily: 10 };
     renderQuotes(); renderBoard(); renderGameCfg();
     renderUsers();
@@ -846,12 +846,14 @@ const dayBonusFor = days => days >= 5 ? 3 : days >= 3 ? 2 : days >= 2 ? 1 : 0;
 function energyLeft(x) {
   const T = gameToday(), g = S.game || {};
   const max = (g.daily ?? 10) + (g.giftDay === T ? g.gift || 0 : 0);
-  return x.day === T ? Math.max(0, max + (x.earned || 0) - (x.used || 0)) : max + dayBonusFor(x.day === T - 1 ? (x.days || 0) + 1 : 1);
+  return x.day === T ? Math.max(0, max + (x.earned || 0) + (x.gift || 0) - (x.used || 0)) : max + dayBonusFor(x.day === T - 1 ? (x.days || 0) + 1 : 1);
 }
 function renderGameCfg() {
   const g = S.game || {}, T = gameToday();
   if (document.activeElement !== $('#gDaily')) $('#gDaily').value = g.daily ?? 10;
-  $('#gGiftNow').textContent = g.giftDay === T && g.gift ? `היום כבר חולקו ${g.gift}⚡ לכולם` : '';
+  const has = g.giftDay === T && g.gift > 0;
+  $('#gGiftNow').innerHTML = has ? `🎁 היום חולקו לכולם <b>${g.gift}⚡</b>.` : 'היום עוד לא חולקה מתנה לכולם.';
+  $('#gGiftTake').classList.toggle('hidden', !has); $('#gGiftCancel').classList.toggle('hidden', !has);
 }
 async function saveGame(patch, msg) {
   if (S.demo) { S.game = { ...S.game, ...patch }; renderGameCfg(); renderBoard(); toast('מצב תצוגה: לא נשמר'); return; }
@@ -863,6 +865,17 @@ $('#gDailySave').onclick = () => {
   const v = Math.round(+$('#gDaily').value);
   if (!(v >= 1 && v <= 100)) return toast('בין 1 ל־100');
   saveGame({ daily: v }, `מעכשיו ${v}⚡ כל יום ✓`);
+};
+$('#gGiftTake').onclick = () => {
+  const n = Math.round(+$('#gGiftN').value), g = S.game || {};
+  if (!(n >= 1)) return toast('כמה להוריד?');
+  const left = Math.max(0, (g.gift || 0) - n);
+  if (!confirm(`להוריד ${Math.min(n, g.gift || 0)}⚡ מהמתנה של היום? (נשאר ${left}⚡) מי שכבר השתמש בהן פשוט יישאר עם פחות אנרגיה להיום.`)) return;
+  saveGame({ gift: left }, left ? `המתנה ירדה ל־${left}⚡` : 'המתנה בוטלה');
+};
+$('#gGiftCancel').onclick = () => {
+  if (!confirm(`לבטל את כל המתנה של היום (${S.game?.gift || 0}⚡)?`)) return;
+  saveGame({ gift: 0 }, 'המתנה של היום בוטלה');
 };
 $('#gGift').onclick = () => {
   const n = Math.round(+$('#gGiftN').value), T = gameToday(), g = S.game || {};
@@ -878,7 +891,7 @@ function renderBoard() {
       <b>${['🥇', '🥈', '🥉'][i] || i + 1}</b>
       <div><b>${esc(x.name)}</b><div class="hint">היום ${x.day === T ? (x.dayPts || 0).toLocaleString('he') : 0} · ⚡${energyLeft(x)} נשארו · ${x.answered || 0} שאלות · ${x.answered ? Math.round((x.correct || 0) / x.answered * 100) : 0}% נכונות · רצף שיא ${x.best || 0}${x.days > 1 ? ` · ${x.days} ימים ברצף` : ''}</div></div>
       <input class="input" type="number" min="0" max="10000000" step="1" value="${x.total || 0}" aria-label="סך הנקודות">
-      <div class="ops"><button class="btn small" data-lb="save">שמירה</button><button class="btn small" data-lb="zap" title="עוד 3 אנרגיות להיום">+3⚡</button><button class="btn small danger" data-lb="del">מחיקה</button></div></div>`).join('')
+      <div class="ops"><button class="btn small" data-lb="save">שמירה</button><button class="btn small" data-lb="zap" title="עוד 3 אנרגיות להיום">+3⚡</button>${x.day === T && x.gift > 0 ? `<button class="btn small" data-lb="unzap" title="להוריד את המתנה שנתת לו היום">🎁${x.gift} ✕</button>` : ''}<button class="btn small danger" data-lb="del">מחיקה</button></div></div>`).join('')
     : '<p class="hint">עוד אף אחד לא שיחק.</p>';
   $('#lbReset').disabled = !rows.length;
 }
@@ -887,10 +900,10 @@ $('#lbList').addEventListener('click', async e => {
   const row = b.closest('[data-sc]'), id = row.dataset.sc, x = S.scores.find(y => y.id === id), op = b.dataset.lb;
   const T = gameToday();
   // +3⚡ today: on a row from an earlier day, first open today for them (their day bonus included)
-  const zap = x.day === T ? { earned: (x.earned || 0) + 3 }
-    : (() => { const days = x.day === T - 1 ? (x.days || 0) + 1 : 1; return { day: T, used: 0, dayPts: 0, days, earned: dayBonusFor(days) + 3 }; })();
+  const zap = x.day === T ? { gift: (x.gift || 0) + 3 }
+    : (() => { const days = x.day === T - 1 ? (x.days || 0) + 1 : 1; return { day: T, used: 0, dayPts: 0, days, earned: dayBonusFor(days), gift: 3 }; })();
   if (S.demo) {
-    if (op === 'del') S.scores = S.scores.filter(y => y !== x); else if (op === 'zap') Object.assign(x, zap); else x.total = +row.querySelector('input').value;
+    if (op === 'del') S.scores = S.scores.filter(y => y !== x); else if (op === 'zap') Object.assign(x, zap); else if (op === 'unzap') x.gift = 0; else x.total = +row.querySelector('input').value;
     renderBoard(); toast('מצב תצוגה: לא נשמר'); return;
   }
   const { db, F } = S.fb;
@@ -900,6 +913,7 @@ $('#lbList').addEventListener('click', async e => {
       await F.updateDoc(F.doc(db, 'scores', id), { total: v }); toast(`הניקוד של ${x.name} עודכן ל־${v.toLocaleString('he')}`);
     }
     if (op === 'zap') { await F.updateDoc(F.doc(db, 'scores', id), zap); toast(`${x.name} קיבל עוד 3⚡ להיום`); }
+    if (op === 'unzap' && confirm(`להוריד ל${x.name} את ${x.gift}⚡ שנתת לו היום?`)) { await F.updateDoc(F.doc(db, 'scores', id), { gift: 0 }); toast(`המתנה של ${x.name} הוסרה`); }
     if (op === 'del' && confirm(`למחוק את ${x.name} מטבלת השיאים? (גם הנקודות וגם האנרגיה של היום מתאפסות)`)) { await F.deleteDoc(F.doc(db, 'scores', id)); toast('נמחק מהטבלה'); }
   } catch (x2) { toast('שגיאה: ' + (x2.code || x2.message)); }
 });
