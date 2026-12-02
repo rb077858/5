@@ -632,6 +632,14 @@ function composeTo(uids) {
   document.querySelector('[data-tab="messages"]').click();
   markAud(); $('#mTitle').focus();
 }
+// fills the form with a ready test notification; the admin still picks who gets it and taps "send"
+$('#mTest').onclick = () => {
+  $('#mTitle').value = 'בדיקת התראה 🔔';
+  $('#mBody').value = 'אם ההודעה הזאת קפצה לכם בטלפון, ההתראות עובדות. אין צורך לעשות כלום.';
+  $('#mPush').checked = true;
+  $('#mTitle').focus();
+  toast('מולא. בחרו למי ולחצו "שליחה"');
+};
 $('#msgSelected').onclick = () => composeTo([...S.selected]);
 $('#mAud').onclick = e => { const b = e.target.closest('button'); if (!b) return; aud = b.dataset.v; if (aud === 'some') audUids = [...S.selected]; markAud(); };
 function markAud() { document.querySelectorAll('#mAud button').forEach(b => b.classList.toggle('on', b.dataset.v === aud)); renderAudHint(); }
