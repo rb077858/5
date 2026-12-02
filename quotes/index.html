@@ -126,7 +126,7 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:0 16px 40px
 .game-cta .btn.game{font-size:1.05rem;padding:13px 22px}
 .game-cta small{color:var(--hero-muted)}
 </style>
-<link rel="stylesheet" href="game.css?v=1">
+<link rel="stylesheet" href="game.css?v=2">
 </head>
 <body>
 <header class="hero">
@@ -156,7 +156,7 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:0 16px 40px
         <button class="btn ghost" id="spotGo">לציטוט ברשימה</button>
       </div>
     </section>
-    <div class="game-cta" id="gameCta" hidden><button class="btn game" id="playGame">🎭 משחק: מי אמר?</button><small>זיהוי ציטוטים, נגד השעון, עם טבלת שיאים</small></div>
+    <div class="game-cta" id="gameCta" hidden><button class="btn game" id="playGame">🎭 משחק: מי אמר?</button><small>כל יום אנרגיה חדשה ⚡ · נגד השעון · טבלת שיאים</small></div>
     <div class="stats" id="stats"></div>
   </div>
 </header>
@@ -189,8 +189,8 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:0 16px 40px
 <div class="toast" id="toast" role="status"></div>
 
 <script type="module">
-import { account } from "../account/account.js?v=3";
-import { setupGame } from "./game.js?v=1";
+import { account } from "../account/account.js?v=4";
+import { setupGame } from "./game.js?v=2";
 const acc = account("quotes");
 acc.mountChip(document.querySelector("#accSlot"));
 acc.gate();

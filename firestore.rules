@@ -106,14 +106,53 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // טבלת השיאים של משחק הציטוטים: כל אחד כותב רק את השורה שלו.
+    // משחק הציטוטים "מי אמר?": כל יום יש כמות אנרגיה, וכל שאלה עולה אנרגיה אחת.
+    // כל תשובה נכתבת לבד (used עולה ב-1), כך שאי אפשר לשחק יותר ממה שיש. day = מספר היום לפי שעון ישראל.
+    function today() {
+      return [math.floor((request.time.toMillis() + 7200000) / 86400000), math.floor((request.time.toMillis() + 10800000) / 86400000)];
+    }
+    function gameCfg() {
+      let p = /databases/$(database)/documents/config/game;
+      return exists(p) ? get(p).data : {};
+    }
+    function energyOf(d) {
+      let g = gameCfg();
+      return g.get('daily', 10) + (g.get('giftDay', 0) == d ? g.get('gift', 0) : 0);
+    }
+    function validScore(n) {
+      return n.keys().hasOnly(['name', 'total', 'day', 'dayPts', 'used', 'earned', 'correct', 'answered', 'best', 'days', 'at'])
+        && n.name is string && n.name.size() <= 60
+        && n.total is int && n.dayPts is int && n.used is int && n.earned is int && n.correct is int && n.answered is int && n.best is int && n.days is int
+        && n.day in today() && n.at == request.time
+        && n.earned >= 0 && n.used <= energyOf(n.day) + n.earned
+        && n.correct <= n.answered && n.best >= 0 && n.days >= 1;
+    }
+    function oneAnswer(n, o) {
+      return n.answered == o.answered + 1
+        && n.correct - o.correct >= 0 && n.correct - o.correct <= 1
+        && n.total - o.total >= 0 && n.total - o.total <= 300;
+    }
     match /scores/{a} {
       allow read: if canView('quotes');
-      allow create, update: if isMine(a) && canView('quotes')
-        && request.resource.data.keys().hasOnly(['name', 'best', 'games', 'correct', 'answered', 'streak', 'at'])
-        && request.resource.data.best is int && request.resource.data.best >= 0 && request.resource.data.best <= 100000
-        && request.resource.data.name is string && request.resource.data.name.size() <= 60;
-      allow delete: if isAdmin() || isMine(a);
+      allow create: if isMine(a) && canView('quotes') && validScore(request.resource.data)
+        && request.resource.data.used == 1 && request.resource.data.answered == 1 && request.resource.data.correct <= 1
+        && request.resource.data.total <= 300 && request.resource.data.dayPts == request.resource.data.total
+        && request.resource.data.earned <= 4 && request.resource.data.days == 1;
+      allow update: if isAdmin() || (isMine(a) && canView('quotes') && validScore(request.resource.data)
+        && oneAnswer(request.resource.data, resource.data)
+        && ((request.resource.data.day == resource.data.day
+              && request.resource.data.used == resource.data.used + 1
+              && request.resource.data.dayPts - resource.data.dayPts == request.resource.data.total - resource.data.total
+              && request.resource.data.earned - resource.data.earned >= 0 && request.resource.data.earned - resource.data.earned <= 1
+              && request.resource.data.days == resource.data.days)
+          || (request.resource.data.day > resource.data.day
+              && request.resource.data.used == 1
+              && request.resource.data.dayPts == request.resource.data.total - resource.data.total
+              && request.resource.data.earned <= 4
+              && (request.resource.data.days == 1 || (request.resource.data.day == resource.data.day + 1 && request.resource.data.days == resource.data.days + 1)))));
+      // a player can't wipe their row to get fresh energy: it goes only together with the whole account
+      allow delete: if isAdmin() || (isMine(a) && !existsAfter(userPath(a)));
+      allow create: if isAdmin();
     }
 
     // הודעות מהמנהל בלוז: לכולם או למשתמשים מסוימים.
