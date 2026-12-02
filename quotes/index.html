@@ -184,7 +184,7 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:0 16px 40px
 const $ = s => document.querySelector(s);
 const PALETTE = ["#D9480F","#7048E8","#0C8599","#E64980","#2F9E44","#1971C2","#F08C00","#AE3EC9","#C92A2A","#5C940D","#3B5BDB","#0B7285"];
 const MONTHS = ["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
-let ALL = [], who = new Set(), order = [], spotIdx = -1;
+let ALL = [], PEOPLE = {}, who = new Set(), order = [], spotIdx = -1;
 
 // theme toggle (per-viewer convenience only)
 (function(){
@@ -254,7 +254,7 @@ function filtered(){
   let list = ALL.filter(q => {
     if(who.size && !speakers(q).some(s=>who.has(s))) return false;
     if(!terms.length) return true;
-    const hay = norm(fullText(q)+" "+speakers(q).join(" ")+" "+(q.context||"")+" "+(q.tags||[]).join(" "));
+    const hay = norm(fullText(q)+" "+speakers(q).map(s=>s+" "+(PEOPLE[s]||[]).join(" ")).join(" ")+" "+(q.context||"")+" "+(q.tags||[]).join(" "));
     return terms.every(t=>hay.includes(t));
   });
   const s = $("#sort").value;
@@ -328,7 +328,7 @@ function shuffleOrder(){ order = ALL.map(q=>q.id); for(let i=order.length-1;i>0;
 async function init(){
   let data = {quotes:[]};
   try{ data = await (await fetch("quotes.json",{cache:"no-cache"})).json(); }catch(e){}
-  ALL = data.quotes || [];
+  ALL = data.quotes || []; PEOPLE = data.people || {};
   shuffleOrder();
   const counts = chips(); stats(counts||new Map());
   $("#spot").hidden = !ALL.length; spot();
