@@ -1,5 +1,5 @@
-import { newestSchedule, SPLITS, KINDS, KIND_KEYS, WEEKDAYS, ADMIN_EMAIL, toMin, toHHMM, showTime, israelNow, weekdayOf, addDays, groupFor, normPrefs, validateDay, uid } from '../core.js?v=10';
-import { configured, firebase } from '../firebase.js?v=10';
+import { newestSchedule, SPLITS, KINDS, KIND_KEYS, WEEKDAYS, ADMIN_EMAIL, toMin, toHHMM, showTime, israelNow, weekdayOf, addDays, groupFor, normPrefs, validateDay, uid, normPhone, nameKey, showPhone } from '../core.js?v=11';
+import { configured, firebase } from '../firebase.js?v=11';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -557,7 +557,7 @@ const pushOn = u => !u.blocked && (u.tokens || []).length && normPrefs(u.prefs).
 function filteredUsers() {
   const q = $('#userSearch').value.trim(), f = $('#userFilter').value;
   return S.users.filter(u => {
-    if (q && !`${u.firstName} ${u.lastName}`.includes(q)) return false;
+    if (q && !`${u.firstName} ${u.lastName}`.includes(q) && !(/\d/.test(q) && (u.phone || '').includes(q.replace(/\D/g, '')))) return false;
     return f === 'all' || (f === 'active' && pushOn(u)) || (f === 'nopush' && !pushOn(u) && !u.blocked) || (f === 'blocked' && u.blocked)
       || (f === 'g1' && groupOf(u) === 1) || (f === 'g2' && groupOf(u) === 2) || (f === 'u4' && u.units === 4) || (f === 'u5' && u.units === 5) || (f === 'm4' && u.math === 4) || (f === 'm5' && u.math === 5) || (f === 'm0' && !u.math);
   }).sort((a, b) => (a.lastName || '').localeCompare(b.lastName || '', 'he') || (a.firstName || '').localeCompare(b.firstName || '', 'he'));
@@ -570,7 +570,7 @@ function renderUsers() {
       <input type="checkbox" data-sel ${S.selected.has(u.id) ? 'checked' : ''} aria-label="בחירה">
       <div class="nm"><b>${esc(u.firstName)} ${esc(u.lastName)}</b>
         <div class="tags">
-          <span class="tag">קבוצה ${groupOf(u)}${u.groupOverride ? ' (ידני)' : ''}</span><span class="tag">אנגלית ${u.units}</span><span class="tag${u.math ? '' : ' bad'}">${u.math ? `מתמטיקה ${u.math}` : 'מתמטיקה: לא בחר'}</span>
+          <span class="tag">קבוצה ${groupOf(u)}${u.groupOverride ? ' (ידני)' : ''}</span><span class="tag">אנגלית ${u.units}</span><span class="tag${u.math ? '' : ' bad'}">${u.math ? `מתמטיקה ${u.math}` : 'מתמטיקה: לא בחר'}</span><span class="tag${u.phone ? '' : ' bad'}" dir="ltr">${u.phone ? showPhone(u.phone) : 'אין טלפון'}</span>
           ${u.blocked ? '<span class="tag bad">חסום</span>' : pushOn(u) ? `<span class="tag ok">התראות פעילות${u.tokens.length > 1 ? ` · ${u.tokens.length} מכשירים` : ''}</span>` : `<span class="tag bad">${u.notif === 'denied' ? 'התראות חסומות בדפדפן' : u.notif === 'blocked' ? 'גוגל חסום ברשת/בחוסם' : !normPrefs(u.prefs).enabled ? 'כיבה התראות' : 'אין התראות'}</span>`}
           <span class="tag">נרשם ${fmtTs(u.createdAt)}</span><span class="tag">נראה ${fmtTs(u.lastSeen)}</span>
         </div></div>
@@ -608,20 +608,53 @@ function userDetails(u) {
     <div class="row"><div class="field grow"><label>יחידות אנגלית</label><select class="input" id="uUnits"><option ${u.units === 4 ? 'selected' : ''}>4</option><option ${u.units === 5 ? 'selected' : ''}>5</option></select></div>
     <div class="field grow"><label>יחידות מתמטיקה</label><select class="input" id="uMath"><option value="" ${!u.math ? 'selected' : ''}>לא נבחר</option><option ${u.math === 4 ? 'selected' : ''}>4</option><option ${u.math === 5 ? 'selected' : ''}>5</option></select></div>
     <div class="field grow"><label>קבוצה</label><select class="input" id="uGroup"><option value="">אוטומטי (${groupFor(u.lastName, S.draft?.groupRule?.letters)})</option><option value="1" ${u.groupOverride === 1 ? 'selected' : ''}>1</option><option value="2" ${u.groupOverride === 2 ? 'selected' : ''}>2</option></select></div></div>
-    <p class="hint">התראות: ${p.enabled ? 'מופעלות' : 'כבויות'} · ${p.lead ? p.lead + ' דק׳ לפני' : 'בזמן'} · ${p.rules.length} סוגי מעברים · מכשירים: ${(u.tokens || []).length}</p>
+    <div class="field"><label>מספר טלפון</label><input class="input" id="uPh" dir="ltr" type="tel" value="${esc(showPhone(u.phone))}" placeholder="אין"></div>
+    <p class="hint">התראות: ${p.enabled ? 'מופעלות' : 'כבויות'} · ${p.lead ? p.lead + ' דק׳ לפני' : 'בזמן'} · ${p.rules.length} סוגי מעברים</p>
+    <div class="field"><label>מכשירים (${Object.keys(u.devices || {}).length})</label>
+      ${Object.entries(u.devices || {}).map(([id, d]) => `<div class="row" style="gap:8px;margin:4px 0"><span class="grow">${esc(d.name || 'מכשיר')} · ${d.token ? '🔔' : '🔕'} · ${fmtTs(d.at)}</span><button class="btn small danger" data-rmdev="${esc(id)}">הסרה</button></div>`).join('') || '<div class="hint">אין</div>'}</div>
     <p class="hint" style="direction:ltr;text-align:left;word-break:break-all">${esc(u.ua || '')}</p>
     <div class="actions"><button class="btn danger" id="uDel">מחיקת תלמיד</button><button class="btn primary" id="uSave">שמירה</button></div>`;
   body.querySelector('#uSave').onclick = async () => {
     const g = body.querySelector('#uGroup').value;
     const data = { firstName: body.querySelector('#uFn').value.trim(), lastName: body.querySelector('#uLn').value.trim(), units: +body.querySelector('#uUnits').value, math: +body.querySelector('#uMath').value || null, groupOverride: g ? +g : null };
     data.group = data.groupOverride || groupFor(data.lastName, S.draft?.groupRule?.letters);
-    await updateUser(u, data); closeSheet('#userSheet');
+    const phRaw = body.querySelector('#uPh').value.trim(), phone = phRaw ? normPhone(phRaw) : '';
+    if (phone === null) { toast('מספר טלפון לא תקין'); return; }
+    const key = nameKey(data.firstName, data.lastName);
+    if (S.demo) { await updateUser(u, { ...data, phone }); closeSheet('#userSheet'); return; }
+    try {
+      const { db, F } = S.fb;
+      const taken = async (col, id) => { const d = await F.getDoc(F.doc(db, col, id)); return d.exists() && d.data().account !== u.id; };
+      if (phone && phone !== u.phone && await taken('phones', phone)) { toast('המספר כבר רשום לתלמיד אחר'); return; }
+      if (key !== u.nameKey && await taken('names', key)) { toast('כבר יש תלמיד בשם הזה'); return; }
+      const batch = F.writeBatch(db);
+      if (phone !== (u.phone || '')) { if (u.phone) batch.delete(F.doc(db, 'phones', u.phone)); if (phone) batch.set(F.doc(db, 'phones', phone), { account: u.id }); }
+      if (key !== u.nameKey) { if (u.nameKey) batch.delete(F.doc(db, 'names', u.nameKey)); batch.set(F.doc(db, 'names', key), { account: u.id }); }
+      batch.update(F.doc(db, 'users', u.id), { ...data, phone: phone || F.deleteField(), nameKey: key });
+      await batch.commit(); toast('עודכן ✓'); closeSheet('#userSheet');
+    } catch (e) { toast('שגיאה: ' + (e.code || e.message)); }
   };
   body.querySelector('#uDel').onclick = async () => {
     if (!confirm('למחוק את התלמיד לגמרי?')) return;
-    if (S.demo) { S.users = S.users.filter(x => x !== u); renderUsers(); } else { const { db, F } = S.fb; await F.deleteDoc(F.doc(db, 'users', u.id)).catch(e => toast(e.code)); }
+    if (S.demo) { S.users = S.users.filter(x => x !== u); renderUsers(); } else {
+      const { db, F } = S.fb; const batch = F.writeBatch(db);
+      for (const id of Object.keys(u.devices || {})) batch.delete(F.doc(db, 'devices', id));
+      if (u.phone) batch.delete(F.doc(db, 'phones', u.phone));
+      if (u.nameKey) batch.delete(F.doc(db, 'names', u.nameKey));
+      batch.delete(F.doc(db, 'users', u.id));
+      await batch.commit().catch(e => toast(e.code));
+    }
     closeSheet('#userSheet');
   };
+  body.querySelectorAll('[data-rmdev]').forEach(b => b.onclick = async () => {
+    if (!confirm('להסיר את המכשיר? הוא יצא מהחשבון ויפסיק לקבל התראות.')) return;
+    const id = b.dataset.rmdev, d = u.devices[id];
+    if (S.demo) { delete u.devices[id]; b.parentElement.remove(); return; }
+    const { db, F } = S.fb; const batch = F.writeBatch(db);
+    batch.delete(F.doc(db, 'devices', id));
+    batch.update(F.doc(db, 'users', u.id), { [`devices.${id}`]: F.deleteField(), ...(d.token ? { tokens: F.arrayRemove(d.token) } : {}) });
+    try { await batch.commit(); b.parentElement.remove(); toast('המכשיר הוסר'); } catch (e) { toast('שגיאה: ' + (e.code || e.message)); }
+  });
   openSheet('#userSheet');
 }
 

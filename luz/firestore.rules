@@ -19,24 +19,76 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // תלמידים: כל אחד רואה ועורך רק את עצמו, ולא יכול לבטל חסימה.
-    match /users/{uid} {
-      allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
-      allow create: if request.auth != null && request.auth.uid == uid
+    // כל מכשיר מתחבר בחשבון אנונימי משלו. devices/{uid} אומר לאיזה תלמיד (users/{account}) הוא שייך.
+    function signedIn() { return request.auth != null; }
+    function devicePath() { return /databases/$(database)/documents/devices/$(request.auth.uid); }
+    function isMine(a) { return signedIn() && exists(devicePath()) && get(devicePath()).data.account == a; }
+    function validPhone(p) { return p is string && p.matches('05[0-9]{8}'); }
+    function phoneOwner(p) { return getAfter(/databases/$(database)/documents/phones/$(p)).data.account; }
+    function nameOwner(k) { return getAfter(/databases/$(database)/documents/names/$(k)).data.account; }
+    // a phone/name index entry may be taken by an account created in this same write, or by the caller's own account
+    function newAccountOrMine(a) {
+      return (!exists(/databases/$(database)/documents/users/$(a)) && existsAfter(/databases/$(database)/documents/users/$(a))) || isMine(a);
+    }
+
+    // תלמידים: כל אחד רואה ועורך רק את עצמו (מכל המכשירים שלו), ולא יכול לבטל חסימה.
+    match /users/{a} {
+      allow read: if isAdmin() || isMine(a);
+      allow create: if signedIn()
+        && getAfter(devicePath()).data.account == a
         && validProfile(request.resource.data)
+        && validPhone(request.resource.data.phone) && phoneOwner(request.resource.data.phone) == a
+        && nameOwner(request.resource.data.nameKey) == a
         && !('blocked' in request.resource.data) && !('groupOverride' in request.resource.data);
-      allow update: if isAdmin() || (request.auth != null && request.auth.uid == uid
+      allow update: if isAdmin() || (isMine(a)
         && resource.data.get('blocked', false) != true
         && validProfile(request.resource.data)
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['firstName', 'lastName', 'units', 'math', 'group', 'prefs', 'tokens', 'notif', 'ua', 'lastSeen']));
-      allow delete: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+             .hasOnly(['firstName', 'lastName', 'units', 'math', 'group', 'prefs', 'tokens', 'notif', 'ua', 'lastSeen', 'phone', 'nameKey', 'devices'])
+        && (request.resource.data.get('phone', '') == resource.data.get('phone', '')
+            || (validPhone(request.resource.data.phone) && phoneOwner(request.resource.data.phone) == a))
+        && (request.resource.data.get('nameKey', '') == resource.data.get('nameKey', '')
+            || nameOwner(request.resource.data.nameKey) == a));
+      allow delete: if isAdmin() || isMine(a);
+    }
+
+    // מכשירים: מכשיר נכנס לחשבון לפי מספר הטלפון בלבד (בלי סיסמה, כך ביקש המנהל).
+    match /devices/{d} {
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == d) || isMine(resource.data.account);
+      allow list: if isAdmin();
+      allow create: if signedIn() && request.auth.uid == d
+        && request.resource.data.keys().hasOnly(['account', 'phone', 'name', 'at'])
+        && validPhone(request.resource.data.phone)
+        && phoneOwner(request.resource.data.phone) == request.resource.data.account;
+      allow update: if isAdmin();
+      allow delete: if isAdmin() || (signedIn() && request.auth.uid == d) || isMine(resource.data.account);
+    }
+
+    // אינדקסים: מספר טלפון אחד ושם מלא אחד לכל תלמיד.
+    match /phones/{p} {
+      allow get: if signedIn();
+      allow list: if isAdmin();
+      allow create: if isAdmin() || (signedIn() && validPhone(p)
+        && request.resource.data.keys().hasOnly(['account'])
+        && newAccountOrMine(request.resource.data.account));
+      allow update: if isAdmin();
+      allow delete: if isAdmin() || isMine(resource.data.account);
+    }
+    match /names/{k} {
+      allow get: if signedIn();
+      allow list: if isAdmin();
+      allow create: if isAdmin() || (signedIn() && k.size() <= 90
+        && request.resource.data.keys().hasOnly(['account'])
+        && newAccountOrMine(request.resource.data.account));
+      allow update: if isAdmin();
+      allow delete: if isAdmin() || isMine(resource.data.account);
     }
 
     // הודעות מהמנהל: לכולם או לתלמידים מסוימים.
     match /messages/{id} {
-      allow read: if isAdmin() || (request.auth != null
-        && (resource.data.audience == 'all' || request.auth.uid in resource.data.uids));
+      allow read: if isAdmin() || (signedIn()
+        && (resource.data.audience == 'all'
+            || (exists(devicePath()) && get(devicePath()).data.account in resource.data.uids)));
       allow write: if isAdmin();
     }
 

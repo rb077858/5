@@ -167,3 +167,16 @@ footer{margin-top:22px;text-align:center;color:var(--muted);font-size:.8rem}
 .install-status.done{background:color-mix(in srgb,var(--ok) 14%,transparent)}
 .install-status.done .spin{animation:none;border-color:var(--ok);background:var(--ok);position:relative}
 .install-status.done .spin::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700}
+
+.linkbtn{border:0;background:none;padding:0;color:var(--accent);font:inherit;font-weight:500;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.cta-btns{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
+.cta-btns .linkbtn{font-size:.82rem}
+.devices{display:grid;gap:8px;margin:8px 0}
+.device{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.device .grow{min-width:0}
+.device small{display:block;color:var(--muted);font-size:.8rem;margin-top:3px}
+.read-msgs{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.read-msgs summary{cursor:pointer;color:var(--muted);font-weight:500;padding:6px 0;list-style:none}
+.read-msgs summary::before{content:'◂ ';display:inline-block;transition:transform .15s}
+.read-msgs[open] summary::before{transform:rotate(-90deg)}
+.read-msgs .msg{opacity:.75}
