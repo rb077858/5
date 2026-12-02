@@ -100,6 +100,11 @@ service cloud.firestore {
       allow delete: if isAdmin() || isMine(resource.data.account) || (signedIn() && orphan(resource.data.account));
     }
 
+    // הגדרות פרטיות של המנהל (למשל המכשירים שמקבלים התראות על בקשות אימות): רק המנהל.
+    match /private/{doc} {
+      allow read, write: if isAdmin();
+    }
+
     // תוכן של אתר (למשל הציטוטים): רק מי שרשאי לצפות באתר.
     match /content/{site} {
       allow read: if canView(site);

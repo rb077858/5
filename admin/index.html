@@ -6,11 +6,14 @@
 <meta name="robots" content="noindex">
 <title>ניהול המחזור</title>
 <link rel="icon" href="../luz/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../luz/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Suez+One&family=Rubik:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="../luz/style.css?v=13">
-<link rel="stylesheet" href="admin.css?v=13">
+<link rel="stylesheet" href="admin.css?v=14">
 <script src="../luz/firebase-config.js"></script>
 </head>
 <body>
@@ -109,6 +112,15 @@
     <!-- users -->
     <section data-pane="users">
       <div class="card pad pending-box hidden" id="pendingBox"></div>
+      <details class="card pad anotif" id="aNotif">
+        <summary><b>🔔 התראות אליך</b> <span class="hint" id="aNotifState"></span></summary>
+        <p class="hint">התראה לטלפון או למחשב כשמשהו מחכה לך. מפעילים בכל מכשיר שרוצים לקבל בו התראות.</p>
+        <p class="hint" id="aNotifIos"></p>
+        <div class="row wrapline"><button class="btn primary" id="aNotifOn">הפעלה במכשיר הזה</button><button class="btn hidden" id="aNotifOff">כיבוי במכשיר הזה</button><button class="btn" id="aNotifTest">שליחת בדיקה</button></div>
+        <label class="row" style="margin-top:12px"><input type="checkbox" id="aNVerify"> <span>מישהו מבקש להיות משתמש מאומת</span></label>
+        <label class="row"><input type="checkbox" id="aNSignup"> <span>כל הרשמה חדשה</span></label>
+        <p class="hint" id="aNotifDevs"></p>
+      </details>
       <div class="card pad">
         <div class="row wrapline">
           <input class="input grow" id="userSearch" placeholder="חיפוש לפי שם או טלפון…" style="min-width:160px">
@@ -254,6 +266,6 @@
 </div></div>
 
 <div class="toast" id="toast"></div>
-<script type="module" src="admin.js?v=18"></script>
+<script type="module" src="admin.js?v=19"></script>
 </body>
 </html>

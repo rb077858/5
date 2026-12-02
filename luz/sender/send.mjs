@@ -11,6 +11,7 @@ import { israelNow, addDays, weekdayOf, toMin, toHHMM, profileOf, personalDay, n
 const RUN_MINUTES = +(process.env.RUN_MINUTES || 125);
 const SITE = process.env.SITE_URL || 'https://reembir.com/5/luz/';
 const ICON = new URL('icon-192.png', SITE).href;
+const ADMIN_URL = new URL('../admin/', SITE).href;
 
 const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || 'null');
 if (!sa) { console.log('FIREBASE_SERVICE_ACCOUNT is not set, nothing to do.'); process.exit(0); }
@@ -28,10 +29,35 @@ db.doc('config/schedule').onSnapshot(s => { if (s.exists) { schedule = newestSch
 let site = {};
 db.doc('config/site').onSnapshot(s => { site = s.exists ? s.data() : {}; }, e => log('site error', e.message));
 const allowed = u => !u.blocked && ((site.pages?.luz?.access || 'guest') !== 'verified' || u.verified === true);
+// Alerts to the admin (private/admin: the admin's devices and what they want to hear about).
+const ADMIN_REF = db.doc('private/admin');
+let adminCfg = (await ADMIN_REF.get().catch(() => null))?.data() || {};
+ADMIN_REF.onSnapshot(s => { adminCfg = s.data() || {}; adminTest(); }, e => log('admin cfg error', e.message));
+const recent = ts => ts?.toMillis && Date.now() - ts.toMillis() < 30 * 60_000;   // ignore old events on start-up
+async function alertAdmin(key, title, body) {
+  if (!(adminCfg.tokens || []).length) return;
+  if (!(await claim('a_' + key))) return;   // another run already told the admin
+  const ok = await push([{ user: { id: 'admin', ref: ADMIN_REF, tokens: adminCfg.tokens }, title, body, tag: 'admin-' + key, link: ADMIN_URL }]);
+  log('admin alert', key, ok, 'devices');
+}
+function adminTest() {
+  const t = adminCfg.testAt;
+  if (recent(t) && Date.now() - t.toMillis() < 2 * 60_000) alertAdmin('test_' + t.toMillis(), '🔔 בדיקה', 'ההתראות לדף הניהול עובדות');
+}
+function watchForAdmin(change) {
+  if (change.type === 'removed') return;
+  const u = change.doc.data(), who = `${u.firstName || ''} ${u.lastName || ''}`.trim();
+  if (u.verifyRequest && !u.verified && !u.blocked && recent(u.verifyRequest) && adminCfg.verify !== false)
+    alertAdmin(`v_${change.doc.id}_${u.verifyRequest.toMillis()}`, `🙋 ${who} מבקש אימות`, 'לחיצה פותחת את דף הניהול, שם מאמתים או דוחים');
+  else if (change.type === 'added' && adminCfg.signup && recent(u.createdAt))
+    alertAdmin(`n_${change.doc.id}`, `👋 נרשם חדש: ${who}`, 'לחיצה פותחת את דף הניהול');
+}
+
 db.collection('users').onSnapshot(s => {
   users = s.docs.map(d => ({ id: d.id, ref: d.ref, ...d.data() }));
   log('users:', users.length);
   dropDuplicateTokens();
+  s.docChanges().forEach(c => watchForAdmin(c));
 }, e => log('users error', e.message));
 
 // A browser that registered twice (e.g. after its anonymous sign-in was lost) leaves the same
@@ -52,15 +78,15 @@ function dropDuplicateTokens() {
 async function push(list) { // [{ user, title, body, tag }]
   const msgs = [], owners = [];
   const used = new Set();
-  for (const { user, title, body, tag } of list) for (const token of user.tokens || []) {
+  for (const { user, title, body, tag, link = SITE } of list) for (const token of user.tokens || []) {
     if (used.has(token)) continue;   // never the same notification twice to one device
     used.add(token);
     // `data` is what the site's service worker shows (always, even with the site open).
     // `notification` is kept for phones that still run the old service worker; the new one shows just one.
     msgs.push({ token, webpush: {
-      data: { title, body: body || '', tag, icon: ICON, link: SITE },
+      data: { title, body: body || '', tag, icon: ICON, link },
       notification: { title, body, icon: ICON, badge: ICON, tag, renotify: true, lang: 'he', dir: 'rtl' },
-      fcmOptions: { link: SITE }, headers: { Urgency: 'high', TTL: '600' } } });
+      fcmOptions: { link }, headers: { Urgency: 'high', TTL: '600' } } });
     owners.push({ user, token });
   }
   let ok = 0;
