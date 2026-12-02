@@ -6,7 +6,7 @@
 // Verification is one status per user (users/{acct}.verified); a user asks for it (verifyRequest) and the admin decides.
 //
 // Usage in a page:
-//   import { account } from '../account/account.js?v=2';
+//   import { account } from '../account/account.js?v=3';
 //   const acc = account('quotes');            // the site id
 //   acc.mountChip(document.querySelector('#accountSlot'));
 //   acc.on(s => { if (s.allowed) show(); });  // s: { loading, user, acct, uid, access, allowed, pending, blocked }

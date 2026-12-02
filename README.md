@@ -18,7 +18,7 @@
 - להטמעה בדף חדש:
   ```html
   <script type="module">
-  import { account } from "../account/account.js?v=2";
+  import { account } from "../account/account.js?v=3";
   const acc = account("שם-האתר");                 // מזהה האתר, כמו בלשונית "אתרים"
   acc.mountChip(document.querySelector("#slot"));  // כפתור "כניסה" / החשבון שלי
   acc.gate();                                       // נועל את הדף למי שאסור לו
