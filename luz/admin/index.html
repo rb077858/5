@@ -46,11 +46,37 @@
         <button class="btn small" id="undoBtn" disabled>ביטול פעולה</button>
         <button class="btn small primary" id="saveBtn" disabled>שמירה ופרסום</button>
       </div>
-      <div class="card pad">
-        <div class="daytabs" id="dayTabs"></div>
-        <div class="row wrapline" style="margin-top:10px">
-          <label class="hint">תאריך מסוים:</label>
-          <input type="date" class="input" id="dateKey" style="width:auto">
+      <details class="card pad help" id="helpBox">
+        <summary><b>איך עורכים? הסבר קצר</b></summary>
+        <ol class="helplist">
+          <li><b>מערכת קבועה (ראשון–שישי):</b> מה שמשנים כאן חל על <u>כל שבוע</u>. מתאים לשינוי קבוע, כמו מורה חדש או שיעור שזז.</li>
+          <li><b>שינוי לתאריך אחד:</b> בוחרים תאריך ויוצרים לו מערכת מיוחדת (יום סיור, חופש, שיעור שבוטל). רק התאריך הזה משתנה, וכל שאר השבועות נשארים רגילים.
+            כדי לבטל: <b>"חזרה למערכת הרגילה"</b>. תאריך שפתחתם ולא שיניתם בו כלום נמחק לבד כשעוברים למקום אחר.</li>
+          <li><b>תבנית:</b> מערכת מוכנה (למשל ראשון של שבת חופשית) שמחילים על תאריך בלחיצה אחת.</li>
+          <li><b>עריכת שיעור:</b> לוחצים על השורה. <b>⋮⋮</b> בצד = גרירה לשינוי הסדר. <b>מאגר המקצועות</b> = הוספה מהירה.</li>
+          <li><b>שום דבר לא מגיע לתלמידים</b> עד שלוחצים <b>"שמירה ופרסום"</b> למעלה. טעיתם? <b>"ביטול פעולה"</b> (או Ctrl+Z) מחזיר צעד אחורה.</li>
+        </ol>
+      </details>
+
+      <div class="card pad picker">
+        <div class="pickrow">
+          <span class="picklab">מערכת קבועה<small>חל על כל שבוע</small></span>
+          <div class="daytabs" id="dayTabs"></div>
+        </div>
+        <div class="pickrow" id="tplRow">
+          <span class="picklab">תבניות<small>מערכות מוכנות</small></span>
+          <div class="daytabs" id="tplTabs"></div>
+        </div>
+        <div class="pickrow">
+          <span class="picklab">שינוי לתאריך<small>רק ביום הזה</small></span>
+          <div class="row wrapline">
+            <button class="btn small" id="dToday">היום</button>
+            <button class="btn small" id="dTomorrow">מחר</button>
+            <input type="date" class="input" id="dateKey" style="width:auto" aria-label="בחירת תאריך">
+          </div>
+        </div>
+        <div class="pickrow" id="chipsRow">
+          <span class="picklab">תאריכים עם שינוי</span>
           <div class="row wrapline" id="dateChips"></div>
         </div>
       </div>
@@ -69,9 +95,10 @@
             <button data-v="flow">גרירה: הזזה עם המשך</button>
           </div>
           <span class="grow"></span>
-          <button class="btn small" id="flowBtn" title="כל פריט יתחיל כשהקודם נגמר">סידור רציף</button>
+          <button class="btn small" id="flowBtn" title="כל שיעור יתחיל בדיוק כשהקודם נגמר">סגירת רווחים</button>
           <button class="btn small primary" id="addBtn">+ הוספה</button>
         </div>
+        <p class="hint" id="dragHint"></p>
         <div id="items" class="items"></div>
       </div>
     </section>
