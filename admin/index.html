@@ -188,7 +188,7 @@
         <p class="hint" style="margin-top:0">כל שאלה במשחק עולה אנרגיה אחת. כל שחקן מקבל אנרגיה חדשה כל יום בחצות, ומרוויח עוד על 3 נכונות ברצף ועל חזרה כמה ימים ברצף.</p>
         <div class="row"><div class="field grow"><label for="gDaily">אנרגיה לכל יום</label><input class="input" id="gDaily" type="number" min="1" max="100" step="1"></div><button class="btn" id="gDailySave" style="align-self:flex-end">שמירה</button></div>
         <div class="row"><div class="field grow"><label for="gGiftN">🎁 מתנה לכולם להיום</label><input class="input" id="gGiftN" type="number" min="1" max="50" step="1" value="5"></div><button class="btn primary" id="gGift" style="align-self:flex-end">לתת לכולם</button></div>
-        <p class="hint" id="gGiftNow"></p>
+        <div class="row" style="align-items:center;flex-wrap:wrap"><p class="hint grow" id="gGiftNow" style="margin:0"></p><button class="btn small hidden" id="gGiftTake">להוריד לפי המספר</button><button class="btn small danger hidden" id="gGiftCancel">ביטול המתנה</button></div>
       </div>
       <h3 class="sect">🏆 טבלת השיאים של המשחק</h3>
       <div class="card pad">
@@ -254,6 +254,6 @@
 </div></div>
 
 <div class="toast" id="toast"></div>
-<script type="module" src="admin.js?v=17"></script>
+<script type="module" src="admin.js?v=18"></script>
 </body>
 </html>

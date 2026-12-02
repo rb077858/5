@@ -120,11 +120,11 @@ service cloud.firestore {
       return g.get('daily', 10) + (g.get('giftDay', 0) == d ? g.get('gift', 0) : 0);
     }
     function validScore(n) {
-      return n.keys().hasOnly(['name', 'total', 'day', 'dayPts', 'used', 'earned', 'correct', 'answered', 'best', 'days', 'at'])
+      return n.keys().hasOnly(['name', 'total', 'day', 'dayPts', 'used', 'earned', 'gift', 'correct', 'answered', 'best', 'days', 'at'])
         && n.name is string && n.name.size() <= 60
         && n.total is int && n.dayPts is int && n.used is int && n.earned is int && n.correct is int && n.answered is int && n.best is int && n.days is int
         && n.day in today() && n.at == request.time
-        && n.earned >= 0 && n.used <= energyOf(n.day) + n.earned
+        && n.earned >= 0 && n.get('gift', 0) is int && n.used <= energyOf(n.day) + n.earned + n.get('gift', 0)
         && n.correct <= n.answered && n.best >= 0 && n.days >= 1;
     }
     function oneAnswer(n, o) {
@@ -137,18 +137,19 @@ service cloud.firestore {
       allow create: if isMine(a) && canView('quotes') && validScore(request.resource.data)
         && request.resource.data.used == 1 && request.resource.data.answered == 1 && request.resource.data.correct <= 1
         && request.resource.data.total <= 300 && request.resource.data.dayPts == request.resource.data.total
-        && request.resource.data.earned <= 4 && request.resource.data.days == 1;
+        && request.resource.data.earned <= 4 && request.resource.data.days == 1 && request.resource.data.get('gift', 0) == 0;
       allow update: if isAdmin() || (isMine(a) && canView('quotes') && validScore(request.resource.data)
         && oneAnswer(request.resource.data, resource.data)
         && ((request.resource.data.day == resource.data.day
               && request.resource.data.used == resource.data.used + 1
               && request.resource.data.dayPts - resource.data.dayPts == request.resource.data.total - resource.data.total
               && request.resource.data.earned - resource.data.earned >= 0 && request.resource.data.earned - resource.data.earned <= 1
-              && request.resource.data.days == resource.data.days)
+              && request.resource.data.days == resource.data.days
+              && request.resource.data.get('gift', 0) == resource.data.get('gift', 0))
           || (request.resource.data.day > resource.data.day
               && request.resource.data.used == 1
               && request.resource.data.dayPts == request.resource.data.total - resource.data.total
-              && request.resource.data.earned <= 4
+              && request.resource.data.earned <= 4 && request.resource.data.get('gift', 0) == 0
               && (request.resource.data.days == 1 || (request.resource.data.day == resource.data.day + 1 && request.resource.data.days == resource.data.days + 1)))));
       // a player can't wipe their row to get fresh energy: it goes only together with the whole account
       allow delete: if isAdmin() || (isMine(a) && !existsAfter(userPath(a)));
