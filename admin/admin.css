@@ -141,3 +141,9 @@
 .lbrow .hint{font-size:.8rem}
 .lbrow input{padding:6px 8px}
 @media (max-width:560px){.lbrow{grid-template-columns:24px 1fr 80px}.lbrow .ops{grid-column:2/-1}}
+
+.anotif summary{cursor:pointer;list-style:none}
+.anotif summary::-webkit-details-marker{display:none}
+.anotif summary::after{content:"▾";float:left;color:var(--muted)}
+.anotif[open] summary::after{content:"▴"}
+.anotif label.row{gap:8px;align-items:center;cursor:pointer}

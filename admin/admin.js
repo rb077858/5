@@ -1,5 +1,5 @@
 import { newestSchedule, SPLITS, KINDS, KIND_KEYS, WEEKDAYS, ADMIN_EMAIL, toMin, toHHMM, showTime, israelNow, weekdayOf, addDays, groupFor, normPrefs, validateDay, uid, normPhone, nameKey, showPhone } from '../luz/core.js?v=13';
-import { configured, firebase } from '../luz/firebase.js?v=13';
+import { configured, firebase, askPermission } from '../luz/firebase.js?v=13';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -97,6 +97,7 @@ async function enter(user) {
     S.quotes = { people: { 'איתי כהן': ['כהנוביץ'] }, quotes: [{ id: 'q0001', date: '2026-10-26', by: 'איתי כהן', text: 'ציטוט לדוגמה' }, { id: 'q0002', date: '2026-11-02', lines: [{ by: 'איתי כהן', text: 'מה?' }, { by: 'יוסי לוי', text: 'כלום' }] }] };
     { const T = gameToday(); S.scores = [{ id: 'demo1', name: 'איתי כ.', total: 5830, day: T, dayPts: 1240, used: 8, earned: 2, gift: 3, correct: 31, answered: 40, best: 7, days: 3 }, { id: 'demo2', name: 'נועם א.', total: 2210, day: T - 1, dayPts: 900, used: 10, earned: 0, correct: 14, answered: 20, best: 4, days: 1 }]; }
     S.game = { daily: 10 };
+    S.anotif = { verify: true }; renderANotif();
     renderQuotes(); renderBoard(); renderGameCfg();
     renderUsers();
   } else {
@@ -112,6 +113,7 @@ async function enter(user) {
     F.onSnapshot(F.collection(db, 'users'), s => { S.users = s.docs.map(d => ({ id: d.id, ...d.data() })); renderUsers(); renderAudHint(); renderSites(); });
     F.onSnapshot(F.doc(db, 'config', 'site'), s => { S.site = s.exists() ? s.data() : {}; renderUsers(); renderSites(); });
     F.onSnapshot(F.collection(db, 'scores'), s => { S.scores = s.docs.map(d => ({ id: d.id, ...d.data() })); renderSites(); renderBoard(); }, () => {});
+    F.onSnapshot(F.doc(db, 'private', 'admin'), s => { S.anotif = s.data() || {}; renderANotif(); }, () => {});
     F.onSnapshot(F.doc(db, 'config', 'game'), s => { S.game = s.data() || {}; renderGameCfg(); renderBoard(); }, () => {});
     F.onSnapshot(F.doc(db, 'content', 'quotes'), s => { S.quotes = s.exists() ? s.data() : { quotes: [], people: {} }; renderQuotes(); }, () => {});
     F.onSnapshot(F.query(F.collection(db, 'messages'), F.orderBy('createdAt', 'desc'), F.limit(100)), s => { S.messages = s.docs.map(d => ({ id: d.id, ...d.data() })); renderMessages(); });
@@ -922,6 +924,68 @@ $('#lbReset').onclick = async () => {
   if (S.demo) { S.scores.forEach(x => { x.total = 0; x.dayPts = 0; }); renderBoard(); return; }
   const { db, F } = S.fb;
   await Promise.all(S.scores.map(x => F.updateDoc(F.doc(db, 'scores', x.id), { total: 0, dayPts: 0 }))).then(() => toast('הנקודות אופסו'), x => toast('שגיאה: ' + (x.code || x.message)));
+};
+
+// ================= alerts to the admin (private/admin) =================
+// The notification server (luz/sender) pushes to these devices when someone asks to be verified
+// (and, if chosen, on every sign-up). Each device keeps its own token; private/admin is admin-only.
+const myToken = () => { try { return localStorage.getItem('admin-push-token') || ''; } catch { return ''; } };
+function renderANotif() {
+  const n = S.anotif || {}, toks = n.tokens || [], mine = myToken(), on = !!mine && toks.includes(mine);
+  const perm = 'Notification' in window ? Notification.permission : 'unsupported';
+  $('#aNotifState').textContent = on ? '· פעילות במכשיר הזה ✓' : toks.length ? `· פעילות ב־${toks.length} מכשירים אחרים` : '· כבויות';
+  $('#aNotifOn').classList.toggle('hidden', on); $('#aNotifOff').classList.toggle('hidden', !on);
+  $('#aNotifTest').disabled = !toks.length;
+  $('#aNVerify').checked = n.verify !== false; $('#aNSignup').checked = !!n.signup;
+  const names = Object.values(n.devices || {});
+  $('#aNotifDevs').textContent = names.length ? 'מכשירים: ' + names.join(' · ') : '';
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches;
+  $('#aNotifIos').textContent = ios ? '📱 באייפון: קודם מוסיפים את הדף הזה למסך הבית (שיתוף ← הוספה למסך הבית), נכנסים משם ואז מפעילים.' : perm === 'denied' ? 'ההתראות חסומות בדפדפן הזה. צריך לאשר אותן בהגדרות האתר.' : '';
+}
+const devName = () => { const u = navigator.userAgent; return /iPhone/.test(u) ? 'אייפון' : /iPad/.test(u) ? 'אייפד' : /Android/.test(u) ? 'אנדרואיד' : /Mac/.test(u) ? 'מק' : /Windows/.test(u) ? 'מחשב Windows' : 'מכשיר'; };
+async function adminToken(perm) {
+  const granted = await perm;
+  if (granted === 'unsupported') throw new Error('הדפדפן הזה לא תומך בהתראות');
+  if (granted !== 'granted') throw new Error('ההתראות לא אושרו בדפדפן');
+  const m = await import('https://www.gstatic.com/firebasejs/12.3.0/firebase-messaging.js');
+  if (!(await m.isSupported())) throw new Error('הדפדפן הזה לא תומך בהתראות');
+  const reg = await navigator.serviceWorker.register('sw.js?v=1', { scope: './' });
+  await navigator.serviceWorker.ready;
+  return m.getToken(m.getMessaging(S.fb.app), { vapidKey: self.LUZ_VAPID_KEY, serviceWorkerRegistration: reg });
+}
+$('#aNotifOn').onclick = async () => {
+  if (S.demo) return toast('מצב תצוגה: לא נשמר');
+  const perm = askPermission();   // before any await, so the browser shows the prompt
+  const b = $('#aNotifOn'); b.disabled = true;
+  try {
+    const token = await adminToken(perm);
+    const { db, F } = S.fb, old = myToken();
+    await F.setDoc(F.doc(db, 'private', 'admin'), { tokens: F.arrayUnion(token), devices: { [token.slice(-12)]: devName() } }, { merge: true });
+    if (old && old !== token) await F.updateDoc(F.doc(db, 'private', 'admin'), { tokens: F.arrayRemove(old), [`devices.${old.slice(-12)}`]: F.deleteField() }).catch(() => {});
+    try { localStorage.setItem('admin-push-token', token); } catch {}
+    renderANotif(); toast('ההתראות פעילות במכשיר הזה ✓');
+  } catch (x) { console.warn(x); toast(x.message || 'לא הצלחנו להפעיל התראות'); }
+  finally { b.disabled = false; }
+};
+$('#aNotifOff').onclick = async () => {
+  const t = myToken(); if (!t) return;
+  const { db, F } = S.fb;
+  try {
+    await F.updateDoc(F.doc(db, 'private', 'admin'), { tokens: F.arrayRemove(t), [`devices.${t.slice(-12)}`]: F.deleteField() });
+    try { localStorage.removeItem('admin-push-token'); } catch {}
+    toast('ההתראות כובו במכשיר הזה');
+  } catch (x) { toast('שגיאה: ' + (x.code || x.message)); }
+};
+$('#aNotifTest').onclick = async () => {
+  if (S.demo) return toast('מצב תצוגה: לא נשלח');
+  const { db, F } = S.fb;
+  await F.setDoc(F.doc(db, 'private', 'admin'), { testAt: F.serverTimestamp() }, { merge: true })
+    .then(() => toast('נשלח. ההתראה אמורה להגיע תוך כמה שניות'), x => toast('שגיאה: ' + (x.code || x.message)));
+};
+for (const [id, key] of [['#aNVerify', 'verify'], ['#aNSignup', 'signup']]) $(id).onchange = async e => {
+  if (S.demo) return;
+  const { db, F } = S.fb;
+  await F.setDoc(F.doc(db, 'private', 'admin'), { [key]: e.target.checked }, { merge: true }).then(() => toast('נשמר ✓'), x => toast('שגיאה: ' + (x.code || x.message)));
 };
 
 // ================= messages =================
