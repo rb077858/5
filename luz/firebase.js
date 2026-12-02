@@ -40,7 +40,7 @@ export async function pushToken(perm = askPermission()) {
   const { app } = await firebase();
   const m = await import(`${CDN}/firebase-messaging.js`);
   if (!(await m.isSupported())) throw new Error('unsupported');
-  const reg = await navigator.serviceWorker.register(new URL('./firebase-messaging-sw.js', import.meta.url), { scope: new URL('./', import.meta.url).pathname });
+  const reg = await registerWorker();
   await navigator.serviceWorker.ready;
   try {
     return await m.getToken(m.getMessaging(app), { vapidKey, serviceWorkerRegistration: reg });
@@ -59,6 +59,13 @@ async function unreachable(hosts) {
   const res = await Promise.all(hosts.map(h =>
     fetch(`https://${h}/`, { mode: 'no-cors', cache: 'no-store' }).then(() => null, () => h)));
   return res.filter(Boolean);
+}
+
+// The service worker that shows notifications. The version in the URL makes phones that already
+// have it pick up a new one right away (and not hours later, after caches expire).
+const SW_VERSION = 2;
+export function registerWorker() {
+  return navigator.serviceWorker.register(new URL(`./firebase-messaging-sw.js?v=${SW_VERSION}`, import.meta.url), { scope: new URL('./', import.meta.url).pathname });
 }
 
 // Show messages that arrive while the page is open (the service worker handles the rest).

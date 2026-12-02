@@ -1,6 +1,6 @@
 import { KINDS, KIND_KEYS, WEEKDAYS, WEEKDAY_LETTERS, DEFAULT_PREFS, normPrefs, israelNow, addDays, weekdayOf, toMin, showTime,
-  groupFor, newestSchedule, profileOf, personalDay } from './core.js?v=9';
-import { configured, firebase, pushToken, askPermission, onForegroundPush } from './firebase.js?v=9';
+  groupFor, newestSchedule, profileOf, personalDay } from './core.js?v=10';
+import { configured, firebase, pushToken, askPermission, registerWorker, onForegroundPush } from './firebase.js?v=10';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -427,6 +427,8 @@ async function connect() {
   state.def = await loadDefault().catch(() => null);
   state.schedule = newestSchedule(configured ? store.get('schedule', null) : null, state.def) || store.get('schedule', null);
   render(); renderCta(); renderMsgs();
+  // keep the notification service worker up to date on phones that already allowed notifications
+  if (configured && 'serviceWorker' in navigator && 'Notification' in window && Notification.permission === 'granted') registerWorker().catch(() => {});
   if (configured) connect().catch(e => { console.error(e); state.loading = false; renderCta(); toast('אין חיבור לשרת. מוצגת המערכת השמורה'); });
   // never leave the card spinning if the server doesn't answer
   setTimeout(() => { if (state.loading) { state.loading = false; renderCta(); } }, 10000);
