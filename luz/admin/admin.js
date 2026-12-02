@@ -222,7 +222,7 @@ function renderDayHead() {
     const tplOpts = Object.entries(S.draft.templates).map(([id, t]) => `<button class="opt" data-act="tpl" data-id="${id}"><b>📋 ${esc(t.name)}</b><span>להחיל את התבנית על התאריך</span></button>`).join('');
     if (!o) {
       el.innerHTML = `<b>${keyLabel(k)}</b><span class="dayhead-kind date">תאריך</span>
-        <p class="hint" style="margin:6px 0 0">כרגע אין שינוי בתאריך הזה, אז התלמידים רואים את ${regular}. מה רוצים לעשות בו?</p>
+        <p class="hint" style="margin:10px 0 0">כרגע אין שינוי בתאריך הזה, אז התלמידים רואים את ${regular}. מה רוצים לעשות בו?</p>
         <div class="opts">
           ${wd < 6 ? `<button class="opt main" data-act="copyDay"><b>לשנות משהו ביום הזה</b><span>מתחילים מהמערכת של יום ${WEEKDAYS[wd]} ומשנים</span></button>` : ''}
           <button class="opt" data-act="off"><b>🏖️ אין לימודים</b><span>חופש, יציאה הביתה וכו׳</span></button>
@@ -232,7 +232,7 @@ function renderDayHead() {
     } else {
       const what = o.off ? 'אין לימודים' : o.template ? 'לפי ' + esc(S.draft.templates[o.template]?.name || 'תבנית') : 'מערכת מיוחדת';
       el.innerHTML = `<b>${keyLabel(k)}</b><span class="dayhead-kind date">${what}</span>
-        <p class="hint" style="margin:6px 0 0">${o.off ? 'בתאריך הזה התלמידים יראו שאין לימודים.' : o.template ? 'התאריך משתמש בתבנית. כדי לשנות בו שיעורים, לחצו "עריכה חופשית".' : 'השינויים כאן חלים רק על התאריך הזה. שאר השבועות נשארים רגילים.'}</p>
+        <p class="hint" style="margin:10px 0 0">${o.off ? 'בתאריך הזה התלמידים יראו שאין לימודים.' : o.template ? 'התאריך משתמש בתבנית. כדי לשנות בו שיעורים, לחצו "עריכה חופשית".' : 'השינויים כאן חלים רק על התאריך הזה. שאר השבועות נשארים רגילים.'}</p>
         <div class="field"><label for="dNote">הודעה לתלמידים ביום הזה (לא חובה)</label><input class="input" id="dNote" value="${esc(o.note || '')}" placeholder="${o.off ? 'למשל: חופשת חנוכה' : 'למשל: יום סיור'}"></div>
         <div class="row wrapline back-normal">
           ${o.template ? '<button class="btn small" data-act="detach">עריכה חופשית</button>' : ''}
@@ -250,7 +250,7 @@ function renderDayHead() {
   } else {
     const wd = +k.slice(1);
     el.innerHTML = `<div class="row wrapline"><div class="grow"><b>יום ${WEEKDAYS[wd]}</b><span class="dayhead-kind">מערכת קבועה</span>
-      <p class="hint" style="margin:4px 0 0">שינוי כאן יופיע בכל יום ${WEEKDAYS[wd]}. לשינוי של פעם אחת, בחרו "שינוי לתאריך" למעלה.</p></div>
+      <p class="hint" style="margin:8px 0 0">שינוי כאן יופיע בכל יום ${WEEKDAYS[wd]}. לשינוי של פעם אחת, בחרו "שינוי לתאריך" למעלה.</p></div>
       <select class="input" id="copyTo" style="width:auto"><option value="">העתקת היום הזה אל…</option>${[0, 1, 2, 3, 4, 5].filter(i => i !== wd).map(i => `<option value="d${i}">יום ${WEEKDAYS[i]}</option>`).join('')}<option value="newtpl">תבנית חדשה</option></select></div>`;
     el.querySelector('#copyTo').onchange = e => {
       const to = e.target.value; e.target.value = ''; if (!to) return;
