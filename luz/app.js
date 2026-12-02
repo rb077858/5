@@ -1,6 +1,6 @@
 import { KINDS, KIND_KEYS, WEEKDAYS, WEEKDAY_LETTERS, DEFAULT_PREFS, normPrefs, israelNow, addDays, weekdayOf, toMin, showTime,
-  groupFor, newestSchedule, profileOf, personalDay } from './core.js?v=8';
-import { configured, firebase, pushToken, onForegroundPush } from './firebase.js?v=8';
+  groupFor, newestSchedule, profileOf, personalDay } from './core.js?v=9';
+import { configured, firebase, pushToken, askPermission, onForegroundPush } from './firebase.js?v=9';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -222,6 +222,7 @@ $('#regForm').onsubmit = async e => {
   if (!/[א-ת]/.test(lastName)) { err.textContent = 'כתבו את שם המשפחה בעברית'; return; }
   if (!units) { err.textContent = 'צריך לבחור 4 או 5 יחידות באנגלית'; return; }
   if (!math) { err.textContent = 'צריך לבחור 4 או 5 יחידות במתמטיקה'; return; }
+  const perm = askPermission();   // right now, while this is still the tap
   const btn = $('#regSubmit'); btn.disabled = true; err.textContent = '';
   try {
     const { auth, db, A, F } = await firebase();
@@ -229,7 +230,7 @@ $('#regForm').onsubmit = async e => {
     const uid = auth.currentUser.uid;
     let token = null, notif = 'granted';
     let pushErr = null;
-    try { token = await pushToken(); } catch (x) { pushErr = x; notif = notifState(x); console.warn(x, x.cause); }
+    try { token = await pushToken(perm); } catch (x) { pushErr = x; notif = notifState(x); console.warn(x, x.cause); }
     const ref = F.doc(db, 'users', uid);
     const base = { firstName, lastName, units, math, group: groupFor(lastName, state.schedule?.groupRule?.letters), notif, ua: navigator.userAgent.slice(0, 180), lastSeen: F.serverTimestamp() };
     if (state.user) {
@@ -256,8 +257,9 @@ function pushError(x) {
 const notifState = x => x.message === 'denied' ? 'denied' : x.message === 'blocked' ? 'blocked' : x.message === 'unsupported' ? 'unsupported' : 'error';
 
 async function enablePush() {
+  const perm = askPermission();   // before any await, so the browser shows the prompt
   try {
-    const token = await pushToken();
+    const token = await pushToken(perm);
     const { db, F } = await firebase();
     await F.updateDoc(F.doc(db, 'users', state.uid), { tokens: F.arrayUnion(token), notif: 'granted', 'prefs.enabled': true });
     state.problem = null; renderCta();
