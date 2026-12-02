@@ -51,7 +51,12 @@ async function push(list) { // [{ user, title, body, tag }]
   for (const { user, title, body, tag } of list) for (const token of user.tokens || []) {
     if (used.has(token)) continue;   // never the same notification twice to one device
     used.add(token);
-    msgs.push({ token, webpush: { notification: { title, body, icon: ICON, badge: ICON, tag, renotify: true, lang: 'he', dir: 'rtl' }, fcmOptions: { link: SITE }, headers: { Urgency: 'high', TTL: '600' } } });
+    // `data` is what the site's service worker shows (always, even with the site open).
+    // `notification` is kept for phones that still run the old service worker; the new one shows just one.
+    msgs.push({ token, webpush: {
+      data: { title, body: body || '', tag, icon: ICON, link: SITE },
+      notification: { title, body, icon: ICON, badge: ICON, tag, renotify: true, lang: 'he', dir: 'rtl' },
+      fcmOptions: { link: SITE }, headers: { Urgency: 'high', TTL: '600' } } });
     owners.push({ user, token });
   }
   let ok = 0;

@@ -1,23 +1,30 @@
-// Service worker: shows push notifications when the site is closed.
-importScripts('./firebase-config.js');
+// Service worker: shows every push notification itself, whether or not the site is open.
+// (The Firebase SDK is not loaded here on purpose: it hides notifications while any page of the
+// site is visible, which swallowed admin messages sent from the admin page on the same phone.)
+// The page only uses this registration's push subscription to get an FCM token.
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
-if (self.LUZ_FIREBASE_CONFIG && self.LUZ_FIREBASE_CONFIG.apiKey) {
-  importScripts('https://www.gstatic.com/firebasejs/12.3.0/firebase-app-compat.js',
-                'https://www.gstatic.com/firebasejs/12.3.0/firebase-messaging-compat.js');
-  firebase.initializeApp(self.LUZ_FIREBASE_CONFIG);
-  // Messages carry a webpush.notification block, so the SDK displays them itself.
-  firebase.messaging();
-}
+self.addEventListener('push', e => {
+  let p = {};
+  try { p = e.data ? e.data.json() : {}; } catch { p = { data: { title: e.data && e.data.text() } }; }
+  // the sender puts the content in `data`; older messages may still carry `notification`
+  const d = { ...(p.notification || {}), ...(p.data || {}) };
+  const icon = d.icon || new URL('icon-192.png', self.registration.scope).href;
+  e.waitUntil(self.registration.showNotification(d.title || 'מערכת שעות', {
+    body: d.body || '',
+    icon, badge: d.badge || icon,
+    tag: d.tag || undefined,
+    renotify: !!d.tag,
+    lang: 'he', dir: 'rtl',
+    data: { url: d.link || d.url || self.registration.scope },
+  }));
+});
 
-// Clicks on Firebase notifications are handled by the SDK (it opens fcmOptions.link); this covers the local test one.
 self.addEventListener('notificationclick', e => {
-  const data = e.notification.data || {};
-  if (data.FCM_MSG) return;
   e.notification.close();
-  const url = data.url || self.registration.scope;
+  const url = (e.notification.data && e.notification.data.url) || self.registration.scope;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     for (const c of list) if (c.url.startsWith(self.registration.scope) && 'focus' in c) return c.focus();
     return self.clients.openWindow(url);
