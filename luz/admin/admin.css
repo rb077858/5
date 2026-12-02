@@ -88,3 +88,31 @@
 #dayHead .hint{line-height:1.5}
 .libbox summary .hint{margin-inline-start:4px}
 #dragHint{margin:2px 0 12px;line-height:1.5}
+
+/* ---------- phone ---------- */
+@media (max-width:560px){
+  .tabs button{padding:9px 6px;font-size:.86rem}
+  .savebar{flex-wrap:wrap;gap:6px 8px;top:4px}
+  .savebar #dirtyMsg{flex-basis:100%;font-size:.84rem;line-height:1.35}
+  .savebar .btn{flex:1;white-space:nowrap;min-height:40px}
+  #dayHead .row.wrapline > .grow{flex-basis:100%}
+  #dayHead select{width:100%!important}
+  .toolbar .seg{width:100%}.toolbar .seg button{flex:1}
+  .toolbar .btn{flex:1;min-height:40px}
+  .toolbar .grow{display:none}
+  /* compact lesson rows: tap the row to edit, ⋮⋮ to drag */
+  .it{grid-template-columns:26px 1fr auto;grid-template-areas:"h n o" "h t o";gap:2px 8px;padding:8px 6px}
+  .it .handle{width:26px}
+  .it .tm{text-align:start;direction:ltr;font-size:.8rem;color:var(--muted);display:flex;gap:6px;justify-content:flex-end}
+  .it .tm small{display:inline;font-size:.76rem}
+  .it .nm b{font-size:.95rem}
+  .it .ops{flex-direction:column;gap:0}
+  .it .ops [data-op="edit"]{display:none}
+  .it .ops button{width:36px;height:32px}
+  /* item editor: split choices in a grid, action buttons always reachable */
+  #iSplit{display:grid;grid-auto-flow:row;grid-template-columns:1fr 1fr;width:100%}
+  #iSplit button{white-space:nowrap;padding:9px 6px;font-size:.88rem}
+  #itemForm .actions{position:sticky;bottom:calc(-22px - env(safe-area-inset-bottom));background:var(--surface);margin:16px -18px 0;padding:10px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);flex-wrap:wrap}
+  #itemForm .actions .btn{flex:1;min-height:44px;white-space:nowrap;padding-inline:8px;font-size:.9rem}
+  .libbox summary .hint{display:block;margin:4px 0 0}
+}

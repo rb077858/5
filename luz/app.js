@@ -1,6 +1,6 @@
 import { KINDS, KIND_KEYS, WEEKDAYS, WEEKDAY_LETTERS, DEFAULT_PREFS, normPrefs, israelNow, addDays, weekdayOf, toMin, showTime,
-  groupFor, newestSchedule, profileOf, personalDay } from './core.js';
-import { configured, firebase, pushToken, onForegroundPush } from './firebase.js';
+  groupFor, newestSchedule, profileOf, personalDay } from './core.js?v=8';
+import { configured, firebase, pushToken, onForegroundPush } from './firebase.js?v=8';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
