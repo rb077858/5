@@ -1,4 +1,4 @@
-import { newestSchedule, SPLITS, KINDS, KIND_KEYS, WEEKDAYS, ADMIN_EMAIL, toMin, toHHMM, showTime, israelNow, weekdayOf, addDays, groupFor, normPrefs, validateDay, uid, normPhone, nameKey, showPhone } from '../core.js?v=11';
+import { newestSchedule, SPLITS, KINDS, KIND_KEYS, WEEKDAYS, ADMIN_EMAIL, toMin, toHHMM, showTime, israelNow, weekdayOf, addDays, groupFor, normPrefs, validateDay, uid, normPhone, nameKey, showPhone } from '../core.js?v=12';
 import { configured, firebase } from '../firebase.js?v=11';
 
 const $ = s => document.querySelector(s);
