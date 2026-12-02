@@ -1,4 +1,4 @@
-import { SPLITS, KINDS, KIND_KEYS, WEEKDAYS, ADMIN_EMAIL, toMin, toHHMM, showTime, israelNow, weekdayOf, addDays, groupFor, normPrefs, validateDay, uid } from '../core.js';
+import { newestSchedule, SPLITS, KINDS, KIND_KEYS, WEEKDAYS, ADMIN_EMAIL, toMin, toHHMM, showTime, israelNow, weekdayOf, addDays, groupFor, normPrefs, validateDay, uid } from '../core.js';
 import { configured, firebase } from '../firebase.js';
 
 const $ = s => document.querySelector(s);
@@ -82,6 +82,11 @@ async function enter(user) {
     const { db, F } = S.fb;
     const snap = await F.getDoc(F.doc(db, 'config', 'schedule'));
     if (!snap.exists()) { await F.setDoc(F.doc(db, 'config', 'schedule'), def); toast('המערכת המקורית נטענה לשרת'); }
+    else if ((def.rev || 0) > (snap.data().rev || 0)) {
+      // a newer schedule came from GitHub: publish it, keeping the date changes
+      await F.setDoc(F.doc(db, 'config', 'schedule'), { ...newestSchedule(snap.data(), def), updatedAt: F.serverTimestamp() });
+      toast('המערכת עודכנה לגרסה החדשה (שינויים לתאריכים נשמרו)');
+    }
     F.onSnapshot(F.doc(db, 'config', 'schedule'), s => { if (s.exists() && !isDirty()) setPublished(s.data()); else if (s.exists()) S.published = s.data(); });
     F.onSnapshot(F.collection(db, 'users'), s => { S.users = s.docs.map(d => ({ id: d.id, ...d.data() })); renderUsers(); renderAudHint(); });
     F.onSnapshot(F.query(F.collection(db, 'messages'), F.orderBy('createdAt', 'desc'), F.limit(100)), s => { S.messages = s.docs.map(d => ({ id: d.id, ...d.data() })); renderMessages(); });

@@ -6,7 +6,7 @@ import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { getMessaging } from 'firebase-admin/messaging';
 import { readFileSync } from 'node:fs';
-import { israelNow, addDays, weekdayOf, toMin, toHHMM, profileOf, personalDay, transitions, wantsTransition, notificationText, normPrefs, groupFor } from '../core.js';
+import { israelNow, addDays, weekdayOf, toMin, toHHMM, profileOf, personalDay, newestSchedule, transitions, wantsTransition, notificationText, normPrefs, groupFor } from '../core.js';
 
 const RUN_MINUTES = +(process.env.RUN_MINUTES || 125);
 const SITE = process.env.SITE_URL || 'https://reembir.com/5/luz/';
@@ -23,7 +23,7 @@ let schedule = DEFAULT_SCHEDULE;
 let users = [];
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 
-db.doc('config/schedule').onSnapshot(s => { if (s.exists) { schedule = s.data(); log('schedule loaded'); } }, e => log('schedule error', e.message));
+db.doc('config/schedule').onSnapshot(s => { if (s.exists) { schedule = newestSchedule(s.data(), DEFAULT_SCHEDULE); log('schedule loaded', schedule.rev || 0); } }, e => log('schedule error', e.message));
 db.collection('users').onSnapshot(s => {
   users = s.docs.map(d => ({ id: d.id, ref: d.ref, ...d.data() }));
   log('users:', users.length);

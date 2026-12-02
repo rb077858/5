@@ -1,5 +1,5 @@
 import { KINDS, KIND_KEYS, WEEKDAYS, WEEKDAY_LETTERS, DEFAULT_PREFS, normPrefs, israelNow, addDays, weekdayOf, toMin, showTime,
-  groupFor, profileOf, personalDay } from './core.js';
+  groupFor, newestSchedule, profileOf, personalDay } from './core.js';
 import { configured, firebase, pushToken, onForegroundPush } from './firebase.js';
 
 const $ = s => document.querySelector(s);
@@ -386,7 +386,7 @@ async function loadDefault() {
 async function connect() {
   const { auth, db, A, F } = await firebase();
   F.onSnapshot(F.doc(db, 'config', 'schedule'), snap => {
-    if (snap.exists()) { state.schedule = snap.data(); store.set('schedule', state.schedule); render(); renderCta(); }
+    if (snap.exists()) { state.schedule = newestSchedule(snap.data(), state.def); store.set('schedule', state.schedule); render(); renderCta(); }
   }, e => console.warn('schedule', e));
   let unsubs = [];
   A.onAuthStateChanged(auth, user => {
@@ -422,8 +422,8 @@ async function connect() {
   legend();
   const h = location.hash.slice(1);
   state.date = /^\d{4}-\d{2}-\d{2}$/.test(h) ? h : israelNow().date;
-  state.schedule = store.get('schedule', null);
-  if (!state.schedule || !configured) state.schedule = await loadDefault();
+  state.def = await loadDefault().catch(() => null);
+  state.schedule = newestSchedule(configured ? store.get('schedule', null) : null, state.def) || store.get('schedule', null);
   render(); renderCta(); renderMsgs();
   if (configured) connect().catch(e => { console.error(e); state.loading = false; renderCta(); toast('אין חיבור לשרת. מוצגת המערכת השמורה'); });
   // never leave the card spinning if the server doesn't answer
