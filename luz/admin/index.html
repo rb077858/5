@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Suez+One&family=Rubik:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="../style.css?v=10">
-<link rel="stylesheet" href="admin.css?v=10">
+<link rel="stylesheet" href="admin.css?v=11">
 <script src="../firebase-config.js"></script>
 </head>
 <body>
@@ -125,7 +125,7 @@
     <!-- messages -->
     <section data-pane="messages" class="hidden">
       <div class="card pad">
-        <h3 style="margin:0 0 6px">הודעה חדשה</h3>
+        <div class="row" style="margin:0 0 6px"><h3 class="grow" style="margin:0">הודעה חדשה</h3><button class="btn small" id="mTest" type="button">🔔 התראת בדיקה</button></div>
         <div class="field"><label for="mTitle">כותרת</label><input class="input" id="mTitle" maxlength="80" placeholder="למשל: השיעור באנגלית בוטל"></div>
         <div class="field"><label for="mBody">תוכן (לא חובה)</label><textarea class="input" id="mBody" rows="3" maxlength="500"></textarea></div>
         <div class="field"><label>למי</label>
@@ -204,6 +204,6 @@
 </div></div>
 
 <div class="toast" id="toast"></div>
-<script type="module" src="admin.js?v=10"></script>
+<script type="module" src="admin.js?v=11"></script>
 </body>
 </html>
