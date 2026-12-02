@@ -22,14 +22,24 @@ export async function firebase(name) {
   return fb;
 }
 
+// Ask for notification permission. Must be called synchronously inside the tap/click handler,
+// before any await: Safari (iPhone) and Firefox silently ignore the request otherwise.
+export function askPermission() {
+  if (!('Notification' in window) || !('serviceWorker' in navigator)) return Promise.resolve('unsupported');
+  if (Notification.permission !== 'default') return Promise.resolve(Notification.permission);
+  // newer browsers return a promise, old Safari only calls the callback: handle both, ask once
+  return new Promise(res => { const p = Notification.requestPermission(res); if (p && p.then) p.then(res, () => res('denied')); });
+}
+
 // Push token for this browser, or a reason why there isn't one.
-export async function pushToken() {
+// `perm` is the promise from askPermission(), started at the moment of the tap.
+export async function pushToken(perm = askPermission()) {
+  const granted = await perm;
+  if (granted === 'unsupported') throw new Error('unsupported');
+  if (granted !== 'granted') throw new Error('denied');
   const { app } = await firebase();
-  if (!('serviceWorker' in navigator) || !('Notification' in window)) throw new Error('unsupported');
   const m = await import(`${CDN}/firebase-messaging.js`);
   if (!(await m.isSupported())) throw new Error('unsupported');
-  const perm = await Notification.requestPermission();
-  if (perm !== 'granted') throw new Error('denied');
   const reg = await navigator.serviceWorker.register(new URL('./firebase-messaging-sw.js', import.meta.url), { scope: new URL('./', import.meta.url).pathname });
   await navigator.serviceWorker.ready;
   try {
