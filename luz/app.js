@@ -251,13 +251,18 @@ $('#regForm').onsubmit = async e => {
     const uid = auth.currentUser.uid;
     const key = nameKey(firstName, lastName);
     const owner = async (col, id) => { const d = await F.getDoc(F.doc(db, col, id)); return d.exists() ? d.data().account : null; };
-    const [phoneOwner, nameOwnerAcct] = await Promise.all([owner('phones', phone), owner('names', key)]);
-    if (phoneOwner && phoneOwner !== state.acct) {
+    // an entry whose student was deleted can be cleared (the server allows it only then), freeing the phone/name
+    const free = (col, id) => F.deleteDoc(F.doc(db, col, id)).then(() => true, () => false);
+    let [phoneOwner, nameOwnerAcct] = await Promise.all([owner('phones', phone), owner('names', key)]);
+    // (a new sign-up has no account yet, so even an entry pointing at this device's old account is stale)
+    if (phoneOwner && (!u || phoneOwner !== state.acct) && await free('phones', phone)) phoneOwner = null;
+    if (nameOwnerAcct && (!u || nameOwnerAcct !== state.acct) && await free('names', key)) nameOwnerAcct = null;
+    if (phoneOwner && (!u || phoneOwner !== state.acct)) {
       err.innerHTML = u ? 'המספר הזה כבר רשום לתלמיד אחר.' : 'המספר הזה כבר רשום. <button type="button" class="linkbtn" id="regToLogin">להיכנס לחשבון שלו?</button>';
       const b = $('#regToLogin'); if (b) b.onclick = () => { closeSheet(btn); openLogin(phone); };
       return;
     }
-    if (nameOwnerAcct && nameOwnerAcct !== state.acct) {
+    if (nameOwnerAcct && (!u || nameOwnerAcct !== state.acct)) {
       err.innerHTML = `כבר רשום תלמיד בשם ${esc(firstName)} ${esc(lastName)}. ${u ? '' : 'אם זה אתה, <button type="button" class="linkbtn" id="regToLogin">היכנס עם מספר הטלפון</button>.'}`;
       const b = $('#regToLogin'); if (b) b.onclick = () => { closeSheet(btn); openLogin(); };
       return;
@@ -317,6 +322,10 @@ $('#loginForm').onsubmit = async e => {
     const p = await F.getDoc(F.doc(db, 'phones', phone));
     if (!p.exists()) { err.innerHTML = 'המספר הזה לא רשום. <button type="button" class="linkbtn" id="loginToReg">להרשמה חדשה</button>'; $('#loginToReg').onclick = () => { closeSheet(btn); openRegister(); }; return; }
     const acct = p.data().account;
+    if ((acct !== state.acct || !state.user) && await F.deleteDoc(p.ref).then(() => true, () => false)) {
+      // the student this number belonged to was deleted: the number is free again
+      err.innerHTML = 'החשבון של המספר הזה נמחק. <button type="button" class="linkbtn" id="loginToReg">להרשמה מחדש</button>'; $('#loginToReg').onclick = () => { closeSheet(btn); openRegister(); }; return;
+    }
     if (state.acct && state.acct !== acct) await F.deleteDoc(F.doc(db, 'devices', uid)).catch(() => {});
     const name = deviceName();
     if (state.acct !== acct) await F.setDoc(F.doc(db, 'devices', uid), { account: acct, phone, name, at: F.serverTimestamp() });
@@ -460,7 +469,8 @@ function openSettings() {
       const { db, F } = await firebase();
       const batch = F.writeBatch(db);
       const cur = state.user;   // not `u`: devices may have been removed since the sheet opened
-      for (const id of Object.keys(cur.devices || {})) if (id !== state.uid) batch.delete(F.doc(db, 'devices', id));
+      // the other devices first, one by one (one already gone must not stop the rest)
+      await Promise.all(Object.keys(cur.devices || {}).filter(id => id !== state.uid).map(id => F.deleteDoc(F.doc(db, 'devices', id)).catch(() => {})));
       if (cur.phone) batch.delete(F.doc(db, 'phones', cur.phone));
       if (cur.nameKey) batch.delete(F.doc(db, 'names', cur.nameKey));
       batch.delete(F.doc(db, 'users', state.acct));
