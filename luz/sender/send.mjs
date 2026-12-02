@@ -90,7 +90,7 @@ function dueAt(now) {
     const target = now.minutes + prefs.lead;           // the transition we announce now
     const date = target >= 1440 ? addDays(now.date, 1) : now.date;
     const at = toHHMM(target % 1440);
-    const profile = profileOf(u, schedule) || { group: groupFor(u.lastName), units: u.units };
+    const profile = profileOf(u, schedule) || { group: groupFor(u.lastName), units: u.units, math: u.math };
     const day = personalDay(schedule, date, profile);
     for (const tr of transitions(day.items)) {
       if (tr.at !== at || !wantsTransition(prefs, tr, weekdayOf(date))) continue;

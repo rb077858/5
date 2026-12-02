@@ -77,7 +77,7 @@ function render() {
   }
   renderNow(day, isToday, now);
   const p = profile();
-  $('#viewAs').textContent = p ? `מוצג עבור קבוצה ${p.group || '?'}${p.units ? `, ${p.units} יח״ל אנגלית` : ''}` : 'מוצגים כל הקבוצות';
+  $('#viewAs').textContent = p ? `מוצג עבור קבוצה ${p.group || '?'}${p.units ? `, ${p.units} יח״ל אנגלית` : ''}${p.math ? `, ${p.math} יח״ל מתמטיקה` : ''}` : 'מוצגים כל הקבוצות';
 }
 
 function renderNow(day, isToday, now) {
@@ -171,12 +171,17 @@ function renderCta() {
     $('#ctaText').textContent = 'קבלו התראה כשמתחיל שיעור, אחרי הפסקה או ארוחה.';
     $('#ctaBtn').textContent = 'הרשמה';
     $('#ctaBtn').onclick = openRegister;
+  } else if (!u.math && !u.blocked) {
+    $('#ctaTitle').textContent = `${u.firstName}, חסר פרט אחד`;
+    $('#ctaText').textContent = 'המתמטיקה מחולקת עכשיו לפי יחידות. בחרו 4 או 5 כדי לקבל התראות על השיעור שלכם.';
+    $('#ctaBtn').textContent = 'בחירה';
+    $('#ctaBtn').onclick = openRegister;
   } else {
     const p = normPrefs(u.prefs);
     const perm = 'Notification' in window ? Notification.permission : 'unsupported';
     const ok = p.enabled && perm === 'granted' && (u.tokens || []).length;
     $('#ctaTitle').textContent = `שלום ${u.firstName}`;
-    $('#ctaText').textContent = ok ? `ההתראות פעילות · ${p.lead ? p.lead + ' דק׳ לפני' : 'בזמן ההתחלה'} · קבוצה ${profileOf(u, state.schedule).group}, ${u.units} יח״ל`
+    $('#ctaText').textContent = ok ? `ההתראות פעילות · ${p.lead ? p.lead + ' דק׳ לפני' : 'בזמן ההתחלה'} · קבוצה ${profileOf(u, state.schedule).group}, אנגלית ${u.units}${u.math ? `, מתמטיקה ${u.math}` : ''}`
       : perm === 'denied' ? 'ההתראות חסומות בדפדפן. צריך לאשר אותן בהגדרות האתר.'
       : u.notif === 'blocked' ? 'החיבור לשרת ההתראות חסום ברשת או בדפדפן. לחצו "הפעלה" לבדיקה חוזרת.'
       : !p.enabled ? 'ההתראות כבויות כרגע.' : 'עוד לא אושרו התראות במכשיר הזה.';
@@ -190,6 +195,7 @@ function openRegister() {
   const u = state.user;
   $('#fn').value = u?.firstName || ''; $('#ln').value = u?.lastName || '';
   setUnits(u?.units || null);
+  setMath(u?.math || null);
   updateGroupHint();
   $('#iosHint').textContent = isIOS && !standalone ? '📱 באייפון: כדי לקבל התראות צריך קודם להוסיף את האתר למסך הבית (שיתוף ← הוספה למסך הבית) ולהיכנס משם.' : '';
   $('#regErr').textContent = '';
@@ -199,6 +205,9 @@ function openRegister() {
 let units = null;
 function setUnits(v) { units = v; document.querySelectorAll('#unitsSeg button').forEach(b => b.classList.toggle('on', +b.dataset.v === v)); }
 $('#unitsSeg').onclick = e => { const b = e.target.closest('button'); if (b) setUnits(+b.dataset.v); };
+let math = null;
+function setMath(v) { math = v; document.querySelectorAll('#mathSeg button').forEach(b => b.classList.toggle('on', +b.dataset.v === v)); }
+$('#mathSeg').onclick = e => { const b = e.target.closest('button'); if (b) setMath(+b.dataset.v); };
 function updateGroupHint() {
   const ln = $('#ln').value.trim();
   $('#groupHint').textContent = ln ? `לפי שם המשפחה: קבוצה ${groupFor(ln, state.schedule?.groupRule?.letters)} (בהיסטוריה, לשון, תנ״ך, תורה והבעה)` : '';
@@ -211,7 +220,8 @@ $('#regForm').onsubmit = async e => {
   const err = $('#regErr');
   if (!firstName || !lastName) { err.textContent = 'צריך למלא שם פרטי ושם משפחה'; return; }
   if (!/[א-ת]/.test(lastName)) { err.textContent = 'כתבו את שם המשפחה בעברית'; return; }
-  if (!units) { err.textContent = 'צריך לבחור 4 או 5 יחידות'; return; }
+  if (!units) { err.textContent = 'צריך לבחור 4 או 5 יחידות באנגלית'; return; }
+  if (!math) { err.textContent = 'צריך לבחור 4 או 5 יחידות במתמטיקה'; return; }
   const btn = $('#regSubmit'); btn.disabled = true; err.textContent = '';
   try {
     const { auth, db, A, F } = await firebase();
@@ -221,7 +231,7 @@ $('#regForm').onsubmit = async e => {
     let pushErr = null;
     try { token = await pushToken(); } catch (x) { pushErr = x; notif = notifState(x); console.warn(x, x.cause); }
     const ref = F.doc(db, 'users', uid);
-    const base = { firstName, lastName, units, group: groupFor(lastName, state.schedule?.groupRule?.letters), notif, ua: navigator.userAgent.slice(0, 180), lastSeen: F.serverTimestamp() };
+    const base = { firstName, lastName, units, math, group: groupFor(lastName, state.schedule?.groupRule?.letters), notif, ua: navigator.userAgent.slice(0, 180), lastSeen: F.serverTimestamp() };
     if (state.user) {
       await F.updateDoc(ref, { ...base, ...(token ? { tokens: F.arrayUnion(token) } : {}) });
     } else {
@@ -274,11 +284,13 @@ function openSettings() {
     body.innerHTML = `<p class="hint">עוד לא נרשמת. אפשר לבחור איך להציג את המערכת, או להירשם כדי לקבל התראות.</p>
       <div class="field"><label>קבוצה</label><div class="seg" id="vpG"><button data-v="1">קבוצה 1 (א–ל)</button><button data-v="2">קבוצה 2 (מ–ת)</button></div></div>
       <div class="field"><label>אנגלית</label><div class="seg" id="vpU"><button data-v="4">4 יח״ל</button><button data-v="5">5 יח״ל</button></div></div>
+      <div class="field"><label>מתמטיקה</label><div class="seg" id="vpM"><button data-v="4">4 יח״ל</button><button data-v="5">5 יח״ל</button></div></div>
       <div class="actions"><button class="btn" id="vpClear">הצג הכול</button><button class="btn primary" id="vpReg">הרשמה להתראות</button></div>`;
-    const mark = () => { body.querySelectorAll('#vpG button').forEach(b => b.classList.toggle('on', +b.dataset.v === state.viewProfile?.group)); body.querySelectorAll('#vpU button').forEach(b => b.classList.toggle('on', +b.dataset.v === state.viewProfile?.units)); };
+    const mark = () => { body.querySelectorAll('#vpG button').forEach(b => b.classList.toggle('on', +b.dataset.v === state.viewProfile?.group)); body.querySelectorAll('#vpU button').forEach(b => b.classList.toggle('on', +b.dataset.v === state.viewProfile?.units)); body.querySelectorAll('#vpM button').forEach(b => b.classList.toggle('on', +b.dataset.v === state.viewProfile?.math)); };
     const setVp = (k, v) => { state.viewProfile = { ...(state.viewProfile || {}), [k]: v }; store.set('viewProfile', state.viewProfile); mark(); render(); };
     body.querySelector('#vpG').onclick = e => { const b = e.target.closest('button'); if (b) setVp('group', +b.dataset.v); };
     body.querySelector('#vpU').onclick = e => { const b = e.target.closest('button'); if (b) setVp('units', +b.dataset.v); };
+    body.querySelector('#vpM').onclick = e => { const b = e.target.closest('button'); if (b) setVp('math', +b.dataset.v); };
     body.querySelector('#vpClear').onclick = () => { state.viewProfile = null; store.set('viewProfile', null); mark(); render(); };
     body.querySelector('#vpReg').onclick = () => { closeSheet(body); openRegister(); };
     mark(); openSheet('#setSheet'); return;
@@ -303,7 +315,7 @@ function openSettings() {
     </div>
     <div class="actions"><button class="btn" id="pTest">התראת ניסיון</button><button class="btn primary" id="pSave">שמירה</button></div>
     <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
-    <div class="row"><div class="grow"><b>${esc(u.firstName)} ${esc(u.lastName)}</b><div class="hint">קבוצה ${profileOf(u, state.schedule).group} · ${u.units} יח״ל אנגלית</div></div>
+    <div class="row"><div class="grow"><b>${esc(u.firstName)} ${esc(u.lastName)}</b><div class="hint">קבוצה ${profileOf(u, state.schedule).group} · ${u.units} יח״ל אנגלית · ${u.math ? `${u.math} יח״ל מתמטיקה` : 'מתמטיקה: לא נבחר'}</div></div>
       <button class="btn small" id="pEdit">עריכת פרטים</button></div>
     <div class="actions"><button class="btn danger" id="pLeave">ביטול הרשמה</button></div>`;
   body.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => {

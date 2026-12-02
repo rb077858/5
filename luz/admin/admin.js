@@ -1,4 +1,4 @@
-import { KINDS, KIND_KEYS, WEEKDAYS, ADMIN_EMAIL, toMin, toHHMM, showTime, israelNow, weekdayOf, addDays, groupFor, normPrefs, validateDay, uid } from '../core.js';
+import { SPLITS, KINDS, KIND_KEYS, WEEKDAYS, ADMIN_EMAIL, toMin, toHHMM, showTime, israelNow, weekdayOf, addDays, groupFor, normPrefs, validateDay, uid } from '../core.js';
 import { configured, firebase } from '../firebase.js';
 
 const $ = s => document.querySelector(s);
@@ -236,7 +236,7 @@ $('#dayHead').onclick = e => {
 // ---------- item list ----------
 function describe(it) {
   if (it.split && it.variants) {
-    const lab = it.split === 'group' ? k => `ק׳ ${k}` : k => `${k} יח״ל`;
+    const lab = it.split === 'group' ? k => `ק׳ ${k}` : it.split === 'math' ? k => `${k} יח״ל מתמ׳` : k => `${k} יח״ל`;
     return Object.entries(it.variants).map(([k, v]) => `${lab(k)}: ${v.title && !v.title.startsWith(it.title) ? v.title + ' – ' : ''}${v.teacher || '—'}`).join(' · ');
   }
   return [it.teacher, it.note].filter(Boolean).join(' · ');
@@ -393,8 +393,8 @@ $('#iKind').onclick = e => { const b = e.target.closest('button'); if (!b) retur
 function splitButtons() {
   const it = editing.item;
   document.querySelectorAll('#iSplit button').forEach(b => b.classList.toggle('on', b.dataset.v === (it.split || '')));
-  const keys = it.split === 'group' ? ['1', '2'] : it.split === 'units' ? ['4', '5'] : [];
-  const lab = it.split === 'group' ? k => `קבוצה ${k} ${k === '1' ? '(א–ל)' : '(מ–ת)'}` : k => `${k} יח״ל`;
+  const keys = SPLITS[it.split]?.keys || [];
+  const lab = it.split === 'group' ? k => `קבוצה ${k} ${k === '1' ? '(א–ל)' : '(מ–ת)'}` : SPLITS[it.split]?.label || (k => k);
   $('#iVariants').innerHTML = keys.map(k => `<div class="variant"><h4>${lab(k)}</h4>
     <div class="row"><div class="field grow"><label>שם</label><input class="input" data-vk="${k}" data-f="title" value="${esc(it.variants?.[k]?.title || '')}" placeholder="${esc($('#iTitle').value)}"></div>
     <div class="field grow"><label>מורה</label><input class="input" data-vk="${k}" data-f="teacher" value="${esc(it.variants?.[k]?.teacher || '')}"></div>
@@ -405,7 +405,7 @@ $('#iSplit').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   collectVariants();
   const it = editing.item; it.split = b.dataset.v || undefined;
-  if (it.split) { const keys = it.split === 'group' ? ['1', '2'] : ['4', '5']; const old = it.variants || {}; it.variants = Object.fromEntries(keys.map(k => [k, old[k] || { title: '', teacher: '' }])); }
+  if (it.split) { const keys = SPLITS[it.split].keys; const old = it.variants || {}; it.variants = Object.fromEntries(keys.map(k => [k, old[k] || { title: '', teacher: '' }])); }
   else delete it.variants;
   splitButtons();
 };
@@ -511,7 +511,7 @@ function filteredUsers() {
   return S.users.filter(u => {
     if (q && !`${u.firstName} ${u.lastName}`.includes(q)) return false;
     return f === 'all' || (f === 'active' && pushOn(u)) || (f === 'nopush' && !pushOn(u) && !u.blocked) || (f === 'blocked' && u.blocked)
-      || (f === 'g1' && groupOf(u) === 1) || (f === 'g2' && groupOf(u) === 2) || (f === 'u4' && u.units === 4) || (f === 'u5' && u.units === 5);
+      || (f === 'g1' && groupOf(u) === 1) || (f === 'g2' && groupOf(u) === 2) || (f === 'u4' && u.units === 4) || (f === 'u5' && u.units === 5) || (f === 'm4' && u.math === 4) || (f === 'm5' && u.math === 5) || (f === 'm0' && !u.math);
   }).sort((a, b) => (a.lastName || '').localeCompare(b.lastName || '', 'he') || (a.firstName || '').localeCompare(b.firstName || '', 'he'));
 }
 function renderUsers() {
@@ -522,7 +522,7 @@ function renderUsers() {
       <input type="checkbox" data-sel ${S.selected.has(u.id) ? 'checked' : ''} aria-label="בחירה">
       <div class="nm"><b>${esc(u.firstName)} ${esc(u.lastName)}</b>
         <div class="tags">
-          <span class="tag">קבוצה ${groupOf(u)}${u.groupOverride ? ' (ידני)' : ''}</span><span class="tag">${u.units} יח״ל</span>
+          <span class="tag">קבוצה ${groupOf(u)}${u.groupOverride ? ' (ידני)' : ''}</span><span class="tag">אנגלית ${u.units}</span><span class="tag${u.math ? '' : ' bad'}">${u.math ? `מתמטיקה ${u.math}` : 'מתמטיקה: לא בחר'}</span>
           ${u.blocked ? '<span class="tag bad">חסום</span>' : pushOn(u) ? `<span class="tag ok">התראות פעילות${u.tokens.length > 1 ? ` · ${u.tokens.length} מכשירים` : ''}</span>` : `<span class="tag bad">${u.notif === 'denied' ? 'התראות חסומות בדפדפן' : u.notif === 'blocked' ? 'גוגל חסום ברשת/בחוסם' : !normPrefs(u.prefs).enabled ? 'כיבה התראות' : 'אין התראות'}</span>`}
           <span class="tag">נרשם ${fmtTs(u.createdAt)}</span><span class="tag">נראה ${fmtTs(u.lastSeen)}</span>
         </div></div>
@@ -558,13 +558,14 @@ function userDetails(u) {
   body.innerHTML = `<h2>${esc(u.firstName)} ${esc(u.lastName)}</h2>
     <div class="row"><div class="field grow"><label>שם פרטי</label><input class="input" id="uFn" value="${esc(u.firstName)}"></div><div class="field grow"><label>שם משפחה</label><input class="input" id="uLn" value="${esc(u.lastName)}"></div></div>
     <div class="row"><div class="field grow"><label>יחידות אנגלית</label><select class="input" id="uUnits"><option ${u.units === 4 ? 'selected' : ''}>4</option><option ${u.units === 5 ? 'selected' : ''}>5</option></select></div>
+    <div class="field grow"><label>יחידות מתמטיקה</label><select class="input" id="uMath"><option value="" ${!u.math ? 'selected' : ''}>לא נבחר</option><option ${u.math === 4 ? 'selected' : ''}>4</option><option ${u.math === 5 ? 'selected' : ''}>5</option></select></div>
     <div class="field grow"><label>קבוצה</label><select class="input" id="uGroup"><option value="">אוטומטי (${groupFor(u.lastName, S.draft?.groupRule?.letters)})</option><option value="1" ${u.groupOverride === 1 ? 'selected' : ''}>1</option><option value="2" ${u.groupOverride === 2 ? 'selected' : ''}>2</option></select></div></div>
     <p class="hint">התראות: ${p.enabled ? 'מופעלות' : 'כבויות'} · ${p.lead ? p.lead + ' דק׳ לפני' : 'בזמן'} · ${p.rules.length} סוגי מעברים · מכשירים: ${(u.tokens || []).length}</p>
     <p class="hint" style="direction:ltr;text-align:left;word-break:break-all">${esc(u.ua || '')}</p>
     <div class="actions"><button class="btn danger" id="uDel">מחיקת תלמיד</button><button class="btn primary" id="uSave">שמירה</button></div>`;
   body.querySelector('#uSave').onclick = async () => {
     const g = body.querySelector('#uGroup').value;
-    const data = { firstName: body.querySelector('#uFn').value.trim(), lastName: body.querySelector('#uLn').value.trim(), units: +body.querySelector('#uUnits').value, groupOverride: g ? +g : null };
+    const data = { firstName: body.querySelector('#uFn').value.trim(), lastName: body.querySelector('#uLn').value.trim(), units: +body.querySelector('#uUnits').value, math: +body.querySelector('#uMath').value || null, groupOverride: g ? +g : null };
     data.group = data.groupOverride || groupFor(data.lastName, S.draft?.groupRule?.letters);
     await updateUser(u, data); closeSheet('#userSheet');
   };
@@ -591,6 +592,7 @@ function targets() {
   if (aud === 'some') return ok.filter(u => audUids.includes(u.id));
   if (aud === 'g1' || aud === 'g2') return ok.filter(u => groupOf(u) === +aud[1]);
   if (aud === 'u4' || aud === 'u5') return ok.filter(u => u.units === +aud[1]);
+  if (aud === 'm4' || aud === 'm5') return ok.filter(u => u.math === +aud[1]);
   return ok;
 }
 function renderAudHint() {
