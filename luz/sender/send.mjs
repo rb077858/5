@@ -24,10 +24,10 @@ let users = [];
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 
 db.doc('config/schedule').onSnapshot(s => { if (s.exists) { schedule = newestSchedule(s.data(), DEFAULT_SCHEDULE); log('schedule loaded', schedule.rev || 0); } }, e => log('schedule error', e.message));
-// who may use luz (central admin page → sites): guest / registered = everyone signed up; approved = only those approved for luz
+// who may use luz (central admin page → sites): guest / registered = every user; verified = only verified users
 let site = {};
 db.doc('config/site').onSnapshot(s => { site = s.exists ? s.data() : {}; }, e => log('site error', e.message));
-const allowed = u => !u.blocked && ((site.pages?.luz?.access || 'guest') !== 'approved' || u.approved?.luz === true);
+const allowed = u => !u.blocked && ((site.pages?.luz?.access || 'guest') !== 'verified' || u.verified === true);
 db.collection('users').onSnapshot(s => {
   users = s.docs.map(d => ({ id: d.id, ref: d.ref, ...d.data() }));
   log('users:', users.length);
