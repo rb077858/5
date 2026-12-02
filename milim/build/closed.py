@@ -80,6 +80,11 @@ p{{margin:0;color:var(--muted);font-size:1.05rem;text-wrap:pretty}}
   </div>
   <p class="foot">לפי ההודעות עד {asof}.{f' {silent} חברים לא כתבו בכלל במהלך התחרות.' if silent else ''}</p>
 </main>
+<script type="module">
+// the shared account of the site: lock the page if the admin closed it to this visitor (central admin → sites)
+import {{ account }} from "../account/account.js?v=1";
+account("milim").gate();
+</script>
 </body>
 </html>
 """

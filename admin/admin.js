@@ -1,5 +1,5 @@
-import { newestSchedule, SPLITS, KINDS, KIND_KEYS, WEEKDAYS, ADMIN_EMAIL, toMin, toHHMM, showTime, israelNow, weekdayOf, addDays, groupFor, normPrefs, validateDay, uid, normPhone, nameKey, showPhone } from '../core.js?v=12';
-import { configured, firebase } from '../firebase.js?v=11';
+import { newestSchedule, SPLITS, KINDS, KIND_KEYS, WEEKDAYS, ADMIN_EMAIL, toMin, toHHMM, showTime, israelNow, weekdayOf, addDays, groupFor, normPrefs, validateDay, uid, normPhone, nameKey, showPhone } from '../luz/core.js?v=13';
+import { configured, firebase } from '../luz/firebase.js?v=13';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -31,7 +31,21 @@ const S = {
   messages: [],
   selected: new Set(),
   status: null,
+  site: {},            // config/site: who may enter each site
+  scores: [],
 };
+
+// The sites of the repo that have an access setting.
+const SITES = [
+  { id: 'quotes', name: 'ציטוטי השכבה', icon: '💬', url: '../quotes/' },
+  { id: 'luz', name: 'מערכת שעות', icon: '🗓️', url: '../luz/', note: 'המערכת עצמה גלויה תמיד. הנעילה חלה על ההתראות וההודעות האישיות, ועל הדף.' },
+  { id: 'milim', name: 'מחזור המלכים במילים', icon: '✍️', url: '../milim/', note: 'הנתונים כתובים בתוך הדף עצמו, ולכן הנעילה רק מסתירה אותו (מי שמבין בקוד יכול לראות).' },
+];
+const LEVELS = [['guest', 'כולם'], ['registered', 'רשומים'], ['approved', 'מאושרים']];
+const accessOf = id => S.site?.pages?.[id]?.access || 'guest';
+const siteName = id => SITES.find(x => x.id === id)?.name || id;
+// sites this user asked to enter and still waits for
+const pendingOf = u => SITES.filter(x => accessOf(x.id) === 'approved' && u.requests?.[x.id] && !u.approved?.[x.id]).map(x => x.id);
 
 // ================= auth =================
 async function start() {
@@ -41,6 +55,7 @@ async function start() {
     $('#googleBtn').onclick = () => enter(null);
     return;
   }
+  if (new URLSearchParams(location.search).has('demo')) { enter(null); return; }   // try the page without saving anything
   S.fb = await firebase('admin');
   const { auth, A } = S.fb;
   A.getRedirectResult(auth).catch(e => showLoginError(e));
@@ -72,11 +87,15 @@ async function enter(user) {
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
   if (user) { $('#logout').classList.remove('hidden'); $('#who').textContent = user.email; }
   else $('#who').textContent = 'מצב תצוגה · שום דבר לא נשמר';
-  const def = await (await fetch('../schedule-default.json', { cache: 'no-cache' })).json();
+  const def = await (await fetch('../luz/schedule-default.json', { cache: 'no-cache' })).json();
   S.defaultSchedule = def;
   if (S.demo) {
     setPublished(def);
     S.users = demoUsers();
+    S.site = { pages: { quotes: { access: 'approved' }, luz: { access: 'guest' }, milim: { access: 'guest' } } };
+    S.quotes = { people: { 'א. כהן': ['איתי'] }, quotes: [{ id: 'q0001', date: '2026-10-26', by: 'א. כהן', text: 'ציטוט לדוגמה' }, { id: 'q0002', date: '2026-11-02', lines: [{ by: 'א. כהן', text: 'מה?' }, { by: 'י. לוי', text: 'כלום' }] }] };
+    S.scores = [{ id: 'demo1', name: 'איתי כ.', best: 1830, games: 4, correct: 31, answered: 40, streak: 7 }, { id: 'demo2', name: 'נועם א.', best: 1210, games: 2, correct: 14, answered: 20, streak: 4 }];
+    renderQuotes(); renderBoard();
     renderUsers();
   } else {
     const { db, F } = S.fb;
@@ -88,17 +107,21 @@ async function enter(user) {
       toast('המערכת עודכנה לגרסה החדשה (שינויים לתאריכים נשמרו)');
     }
     F.onSnapshot(F.doc(db, 'config', 'schedule'), s => { if (s.exists() && !isDirty()) setPublished(s.data()); else if (s.exists()) S.published = s.data(); });
-    F.onSnapshot(F.collection(db, 'users'), s => { S.users = s.docs.map(d => ({ id: d.id, ...d.data() })); renderUsers(); renderAudHint(); });
+    F.onSnapshot(F.collection(db, 'users'), s => { S.users = s.docs.map(d => ({ id: d.id, ...d.data() })); renderUsers(); renderAudHint(); renderSites(); });
+    F.onSnapshot(F.doc(db, 'config', 'site'), s => { S.site = s.exists() ? s.data() : {}; renderUsers(); renderSites(); });
+    F.onSnapshot(F.collection(db, 'scores'), s => { S.scores = s.docs.map(d => ({ id: d.id, ...d.data() })); renderSites(); renderBoard(); }, () => {});
+    F.onSnapshot(F.doc(db, 'content', 'quotes'), s => { S.quotes = s.exists() ? s.data() : { quotes: [], people: {} }; renderQuotes(); }, () => {});
     F.onSnapshot(F.query(F.collection(db, 'messages'), F.orderBy('createdAt', 'desc'), F.limit(100)), s => { S.messages = s.docs.map(d => ({ id: d.id, ...d.data() })); renderMessages(); });
     F.onSnapshot(F.doc(db, 'sent', 'status'), s => { S.status = s.exists() ? s.data() : null; renderStatus(); }, () => renderStatus());
     setInterval(renderStatus, 30000);
   }
-  renderStatus();
+  renderStatus(); renderSites();
 }
 
 function demoUsers() {
   const names = [['נועם', 'אברהם', 5], ['איתי', 'כהן', 4], ['יונתן', 'לוי', 5], ['אורי', 'מזרחי', 4], ['דביר', 'שפירא', 5], ['הראל', 'רוזן', 4]];
-  return names.map(([f, l, u], i) => ({ id: 'demo' + i, firstName: f, lastName: l, units: u, group: groupFor(l), tokens: i % 3 ? ['x'] : [], notif: i % 3 ? 'granted' : 'denied', prefs: normPrefs(), blocked: i === 5, createdAt: null, lastSeen: null }));
+  return names.map(([f, l, u], i) => ({ id: 'demo' + i, firstName: f, lastName: l, units: u, group: groupFor(l), tokens: i % 3 ? ['x'] : [], notif: i % 3 ? 'granted' : 'denied', prefs: normPrefs(), blocked: i === 5, createdAt: null, lastSeen: null,
+    phone: '05' + String(20000000 + i * 1234567).slice(0, 8), approved: i < 3 ? { quotes: true } : {}, requests: i === 3 || i === 4 ? { quotes: { toDate: () => new Date() } } : {} }));
 }
 
 // ================= tabs =================
@@ -558,11 +581,47 @@ function filteredUsers() {
   const q = $('#userSearch').value.trim(), f = $('#userFilter').value;
   return S.users.filter(u => {
     if (q && !`${u.firstName} ${u.lastName}`.includes(q) && !(/\d/.test(q) && (u.phone || '').includes(q.replace(/\D/g, '')))) return false;
-    return f === 'all' || (f === 'active' && pushOn(u)) || (f === 'nopush' && !pushOn(u) && !u.blocked) || (f === 'blocked' && u.blocked)
+    return f === 'all' || (f === 'pending' && pendingOf(u).length) || (f === 'active' && pushOn(u)) || (f === 'nopush' && !pushOn(u) && !u.blocked) || (f === 'blocked' && u.blocked)
       || (f === 'g1' && groupOf(u) === 1) || (f === 'g2' && groupOf(u) === 2) || (f === 'u4' && u.units === 4) || (f === 'u5' && u.units === 5) || (f === 'm4' && u.math === 4) || (f === 'm5' && u.math === 5) || (f === 'm0' && !u.math);
   }).sort((a, b) => (a.lastName || '').localeCompare(b.lastName || '', 'he') || (a.firstName || '').localeCompare(b.firstName || '', 'he'));
 }
+// one tag per site that needs approval: approved / waiting (click to approve) / not asked
+function siteTags(u) {
+  return SITES.filter(x => accessOf(x.id) === 'approved').map(x => u.approved?.[x.id]
+    ? `<button class="tag ok btnish" data-site="${x.id}" data-op="revoke" title="לחיצה מבטלת את האישור">${x.icon} ${x.name} ✓</button>`
+    : u.requests?.[x.id] ? `<button class="tag wait btnish" data-site="${x.id}" data-op="approve" title="לחיצה מאשרת">${x.icon} ${x.name}: ממתין · לאשר?</button>`
+    : `<button class="tag btnish" data-site="${x.id}" data-op="approve" title="לחיצה מאשרת">${x.icon} ${x.name}: לא אושר</button>`).join('');
+}
+async function setApproval(u, site, on) {
+  const { F } = S.fb || {};
+  const data = on ? { [`approved.${site}`]: true } : { [`approved.${site}`]: F ? F.deleteField() : false };
+  if (S.demo) { (u.approved ||= {})[site] = on; renderUsers(); return; }
+  await updateUser(u, data);
+}
+async function denyRequest(u, site) {
+  if (S.demo) { delete u.requests?.[site]; renderUsers(); return; }
+  await updateUser(u, { [`requests.${site}`]: S.fb.F.deleteField() });
+}
+function renderPending() {
+  const list = S.users.filter(u => !u.blocked && pendingOf(u).length);
+  const n = list.reduce((k, u) => k + pendingOf(u).length, 0);
+  $('#pendCount').textContent = n; $('#pendCount').classList.toggle('hidden', !n);
+  $('#pendingBox').classList.toggle('hidden', !n);
+  $('#pendingBox').innerHTML = n ? `<h3>⏳ ממתינים לאישור (${n})</h3>` + list.flatMap(u => pendingOf(u).map(site => `
+    <div class="preq" data-id="${u.id}"><span class="grow"><b>${esc(u.firstName)} ${esc(u.lastName)}</b> <span class="hint" dir="ltr">${esc(showPhone(u.phone))}</span><br><span class="hint">רוצה להיכנס ל${esc(siteName(site))} · ${fmtTs(u.requests[site])}</span></span>
+      <button class="btn small" data-op="deny" data-site="${site}">דחייה</button><button class="btn small primary" data-op="approve" data-site="${site}">אישור</button></div>`)).join('')
+    + (n > 1 ? `<div class="actions"><button class="btn small" id="approveAll">אישור כולם</button></div>` : '') : '';
+  const all = $('#approveAll');
+  if (all) all.onclick = async () => { if (!confirm(`לאשר את כל ${n} הבקשות?`)) return; for (const u of list) for (const site of pendingOf(u)) await setApproval(u, site, true); };
+}
+$('#pendingBox').addEventListener('click', async e => {
+  const b = e.target.closest('[data-op]'); if (!b) return;
+  const u = S.users.find(x => x.id === b.closest('[data-id]').dataset.id);
+  if (b.dataset.op === 'approve') await setApproval(u, b.dataset.site, true);
+  if (b.dataset.op === 'deny' && confirm(`לדחות את הבקשה של ${u.firstName}? הוא יוכל לבקש שוב.`)) await denyRequest(u, b.dataset.site);
+});
 function renderUsers() {
+  renderPending();
   $('#usersCount').textContent = S.users.length ? `(${S.users.length})` : '';
   const list = filteredUsers();
   $('#userList').innerHTML = list.length ? list.map(u => `
@@ -570,7 +629,9 @@ function renderUsers() {
       <input type="checkbox" data-sel ${S.selected.has(u.id) ? 'checked' : ''} aria-label="בחירה">
       <div class="nm"><b>${esc(u.firstName)} ${esc(u.lastName)}</b>
         <div class="tags">
-          <span class="tag">קבוצה ${groupOf(u)}${u.groupOverride ? ' (ידני)' : ''}</span><span class="tag">אנגלית ${u.units}</span><span class="tag${u.math ? '' : ' bad'}">${u.math ? `מתמטיקה ${u.math}` : 'מתמטיקה: לא בחר'}</span><span class="tag${u.phone ? '' : ' bad'}" dir="ltr">${u.phone ? showPhone(u.phone) : 'אין טלפון'}</span>
+          <span class="tag${u.phone ? '' : ' bad'}" dir="ltr">${u.phone ? showPhone(u.phone) : 'אין טלפון'}</span>
+          ${siteTags(u)}
+          ${u.units ? `<span class="tag">לוז: קבוצה ${groupOf(u)}${u.groupOverride ? ' (ידני)' : ''} · אנגלית ${u.units} · ${u.math ? `מתמטיקה ${u.math}` : 'מתמטיקה: לא בחר'}</span>` : ''}
           ${u.blocked ? '<span class="tag bad">חסום</span>' : pushOn(u) ? `<span class="tag ok">התראות פעילות${u.tokens.length > 1 ? ` · ${u.tokens.length} מכשירים` : ''}</span>` : `<span class="tag bad">${u.notif === 'denied' ? 'התראות חסומות בדפדפן' : u.notif === 'blocked' ? 'גוגל חסום ברשת/בחוסם' : !normPrefs(u.prefs).enabled ? 'כיבה התראות' : 'אין התראות'}</span>`}
           <span class="tag">נרשם ${fmtTs(u.createdAt)}</span><span class="tag">נראה ${fmtTs(u.lastSeen)}</span>
         </div></div>
@@ -590,6 +651,8 @@ $('#userList').addEventListener('click', async e => {
   const b = e.target.closest('[data-op]'); if (!b) return;
   const u = S.users.find(x => x.id === b.closest('[data-id]').dataset.id);
   if (b.dataset.op === 'msg') composeTo([u.id]);
+  if (b.dataset.op === 'approve') await setApproval(u, b.dataset.site, true);
+  if (b.dataset.op === 'revoke' && confirm(`לבטל את האישור של ${u.firstName} ל${siteName(b.dataset.site)}?`)) await setApproval(u, b.dataset.site, false);
   if (b.dataset.op === 'block') {
     if (!u.blocked && !confirm(`לחסום את ${u.firstName} ${u.lastName}? הוא לא יקבל התראות ולא יוכל לשנות פרטים.`)) return;
     await updateUser(u, { blocked: !u.blocked });
@@ -605,7 +668,7 @@ function userDetails(u) {
   const body = $('#userSheetBody');
   body.innerHTML = `<h2>${esc(u.firstName)} ${esc(u.lastName)}</h2>
     <div class="row"><div class="field grow"><label>שם פרטי</label><input class="input" id="uFn" value="${esc(u.firstName)}"></div><div class="field grow"><label>שם משפחה</label><input class="input" id="uLn" value="${esc(u.lastName)}"></div></div>
-    <div class="row"><div class="field grow"><label>יחידות אנגלית</label><select class="input" id="uUnits"><option ${u.units === 4 ? 'selected' : ''}>4</option><option ${u.units === 5 ? 'selected' : ''}>5</option></select></div>
+    <div class="row"><div class="field grow"><label>יחידות אנגלית</label><select class="input" id="uUnits"><option value="" ${!u.units ? 'selected' : ''}>לא נבחר</option><option ${u.units === 4 ? 'selected' : ''}>4</option><option ${u.units === 5 ? 'selected' : ''}>5</option></select></div>
     <div class="field grow"><label>יחידות מתמטיקה</label><select class="input" id="uMath"><option value="" ${!u.math ? 'selected' : ''}>לא נבחר</option><option ${u.math === 4 ? 'selected' : ''}>4</option><option ${u.math === 5 ? 'selected' : ''}>5</option></select></div>
     <div class="field grow"><label>קבוצה</label><select class="input" id="uGroup"><option value="">אוטומטי (${groupFor(u.lastName, S.draft?.groupRule?.letters)})</option><option value="1" ${u.groupOverride === 1 ? 'selected' : ''}>1</option><option value="2" ${u.groupOverride === 2 ? 'selected' : ''}>2</option></select></div></div>
     <div class="field"><label>מספר טלפון</label><input class="input" id="uPh" dir="ltr" type="tel" value="${esc(showPhone(u.phone))}" placeholder="אין"></div>
@@ -616,7 +679,7 @@ function userDetails(u) {
     <div class="actions"><button class="btn danger" id="uDel">מחיקת תלמיד</button><button class="btn primary" id="uSave">שמירה</button></div>`;
   body.querySelector('#uSave').onclick = async () => {
     const g = body.querySelector('#uGroup').value;
-    const data = { firstName: body.querySelector('#uFn').value.trim(), lastName: body.querySelector('#uLn').value.trim(), units: +body.querySelector('#uUnits').value, math: +body.querySelector('#uMath').value || null, groupOverride: g ? +g : null };
+    const data = { firstName: body.querySelector('#uFn').value.trim(), lastName: body.querySelector('#uLn').value.trim(), units: +body.querySelector('#uUnits').value || null, math: +body.querySelector('#uMath').value || null, groupOverride: g ? +g : null };
     data.group = data.groupOverride || groupFor(data.lastName, S.draft?.groupRule?.letters);
     const phRaw = body.querySelector('#uPh').value.trim(), phone = phRaw ? normPhone(phRaw) : '';
     if (phone === null) { toast('מספר טלפון לא תקין'); return; }
@@ -641,6 +704,7 @@ function userDetails(u) {
       for (const id of Object.keys(u.devices || {})) batch.delete(F.doc(db, 'devices', id));
       if (u.phone) batch.delete(F.doc(db, 'phones', u.phone));
       if (u.nameKey) batch.delete(F.doc(db, 'names', u.nameKey));
+      batch.delete(F.doc(db, 'scores', u.id));
       batch.delete(F.doc(db, 'users', u.id));
       await batch.commit().catch(e => toast(e.code));
     }
@@ -657,6 +721,151 @@ function userDetails(u) {
   });
   openSheet('#userSheet');
 }
+
+// ================= sites =================
+function renderSites() {
+  const el = $('#siteList'); if (!el) return;
+  el.innerHTML = SITES.map(x => {
+    const a = accessOf(x.id);
+    const approved = S.users.filter(u => u.approved?.[x.id]).length, waiting = S.users.filter(u => pendingOf(u).includes(x.id)).length;
+    return `<div class="card pad site" data-site="${x.id}">
+      <h3><span>${x.icon}</span>${esc(x.name)}<span class="grow"></span><a class="btn small" href="${x.url}" target="_blank">פתיחה ↗</a></h3>
+      <div class="seg lvl">${LEVELS.map(([v, l]) => `<button type="button" data-v="${v}" class="${a === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="meta">${a === 'approved' ? `<span class="tag ok">${approved} מאושרים</span>${waiting ? `<span class="tag wait">${waiting} ממתינים</span>` : ''}` : `<span class="tag">${a === 'guest' ? 'פתוח לכולם' : 'כל מי שנרשם נכנס'}</span>`}
+        ${x.id === 'quotes' ? `<span class="tag">🏆 ${S.scores.length} בטבלת השיאים</span><button class="btn small" data-goquotes>ניהול ציטוטים וטבלה</button>` : ''}</div>
+      ${x.note ? `<p class="hint" style="margin:0">${x.note}</p>` : ''}
+    </div>`;
+  }).join('');
+}
+$('#siteList').addEventListener('click', async e => {
+  const card = e.target.closest('[data-site]'); if (!card) return;
+  const id = card.dataset.site;
+  const lv = e.target.closest('.lvl button');
+  if (lv) {
+    const v = lv.dataset.v;
+    if (v === accessOf(id)) return;
+    if (v === 'approved' && !confirm(`מעכשיו רק מי שתאשר ייכנס ל${siteName(id)}. אפשר לאשר כבר עכשיו את כל המשתמשים הקיימים בלשונית המשתמשים. להמשיך?`)) return;
+    if (S.demo) { ((S.site.pages ||= {})[id] ||= {}).access = v; renderSites(); return; }
+    try { const { db, F } = S.fb; await F.setDoc(F.doc(db, 'config', 'site'), { pages: { [id]: { access: v } } }, { merge: true }); toast('נשמר ✓'); }
+    catch (x) { toast('שגיאה: ' + (x.code || x.message)); }
+  }
+  if (e.target.closest('[data-goquotes]')) document.querySelector('[data-tab="quotes"]').click();
+});
+
+// ================= quotes (content/quotes) + game leaderboard (scores) =================
+S.quotes = null;
+const qSpeakers = q => q.lines ? [...new Set(q.lines.map(l => l.by))] : [q.by];
+const qText = q => q.lines ? q.lines.map(l => `${l.by}: ${l.text}`).join('\n') : q.text;
+async function saveQuotes(next, msg = 'נשמר ✓') {
+  next.updated = israelNow().date;
+  if (S.demo) { S.quotes = next; renderQuotes(); toast('מצב תצוגה: לא נשמר'); return true; }
+  try { const { db, F } = S.fb; await F.setDoc(F.doc(db, 'content', 'quotes'), next); toast(msg); return true; }
+  catch (e) { toast('שגיאה: ' + (e.code || e.message)); return false; }
+}
+function renderQuotes() {
+  const d = S.quotes; if (!d) return;
+  const all = d.quotes || [];
+  $('#qCount').textContent = `(${all.length})`;
+  const speakers = [...new Set(all.flatMap(qSpeakers))].sort((a, b) => a.localeCompare(b, 'he'));
+  const who = $('#qWho'), cur = who.value;
+  who.innerHTML = '<option value="">כל האומרים</option>' + speakers.map(x => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('');
+  const q = $('#qSearch').value.trim();
+  const list = all.filter(x => (!who.value || qSpeakers(x).includes(who.value)) && (!q || (qText(x) + ' ' + (x.context || '') + ' ' + qSpeakers(x).join(' ')).includes(q)))
+    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id.localeCompare(a.id));
+  $('#qList').innerHTML = list.length ? list.map(x => `<div class="card pad qcard" data-q="${esc(x.id)}">
+      <div class="grow"><p class="qt">${esc(qText(x))}</p><div class="qm">${esc(qSpeakers(x).join(', '))} · ${esc(x.date || 'בלי תאריך')}${x.context ? ` · ${esc(x.context)}` : ''}</div></div>
+      <div class="ops"><button class="btn icon" data-qop="edit" aria-label="עריכה">${ICON.edit}</button><button class="btn icon" data-qop="del" aria-label="מחיקה">${ICON.trash}</button></div></div>`).join('')
+    : `<div class="empty"><div class="big">💬</div><p>${all.length ? 'אין תוצאות' : 'עוד אין ציטוטים'}</p></div>`;
+  // people / aliases
+  const people = d.people || {};
+  $('#qPeople').innerHTML = [...new Set([...speakers, ...Object.keys(people)])].map(x => `<div class="prow"><b>${esc(x)}</b><input class="input" data-person="${esc(x)}" value="${esc((people[x] || []).join(', '))}" placeholder="שם פרטי, כינויים…"></div>`).join('');
+}
+$('#qSearch').oninput = renderQuotes; $('#qWho').onchange = renderQuotes;
+$('#qAdd').onclick = () => editQuote(null);
+$('#qList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-qop]'); if (!b) return;
+  const id = b.closest('[data-q]').dataset.q, x = S.quotes.quotes.find(q => q.id === id);
+  if (b.dataset.qop === 'edit') editQuote(x);
+  if (b.dataset.qop === 'del' && confirm(`למחוק את הציטוט?\n\n"${qText(x).slice(0, 120)}"`)) await saveQuotes({ ...S.quotes, quotes: S.quotes.quotes.filter(q => q.id !== id) }, 'נמחק');
+});
+$('#qPeopleSave').onclick = () => {
+  const people = {};
+  document.querySelectorAll('[data-person]').forEach(i => { const v = i.value.split(/[,،]/).map(x => x.trim()).filter(Boolean); if (v.length) people[i.dataset.person] = v; });
+  saveQuotes({ ...S.quotes, people }, 'השמות נשמרו ✓');
+};
+function editQuote(x) {
+  const body = $('#userSheetBody');
+  const dialog = !!x?.lines;
+  const speakers = [...new Set((S.quotes?.quotes || []).flatMap(qSpeakers))];
+  body.innerHTML = `<h2>${x ? 'עריכת ציטוט' : 'ציטוט חדש'}</h2>
+    <div class="seg" id="qeMode" style="margin-bottom:12px"><button type="button" data-v="one" class="${dialog ? '' : 'on'}">משפט של אחד</button><button type="button" data-v="dlg" class="${dialog ? 'on' : ''}">שיחה</button></div>
+    <div id="qeOne" class="${dialog ? 'hidden' : ''}">
+      <div class="field"><label>הציטוט</label><textarea class="input" id="qeText" rows="3" maxlength="600">${esc(x?.text || '')}</textarea></div>
+      <div class="field"><label>מי אמר</label><input class="input" id="qeBy" list="qeNames" value="${esc(x?.by || '')}" placeholder="למשל: א. מימון"></div>
+    </div>
+    <div id="qeDlg" class="${dialog ? '' : 'hidden'}">
+      <div class="field"><label>השיחה</label><textarea class="input" id="qeLines" rows="5" placeholder="שורה לכל משפט, בצורה &quot;שם: מה אמר&quot;">${esc(dialog ? x.lines.map(l => `${l.by}: ${l.text}`).join('\n') : '')}</textarea>
+      <div class="hint">למשל: <br>ר. פסו: מה השעה?<br>א. מימון: זמן ללמוד</div></div>
+    </div>
+    <datalist id="qeNames">${speakers.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+    <div class="row"><div class="field grow"><label>תאריך</label><input class="input" type="date" id="qeDate" value="${esc(x?.date || israelNow().date)}"></div></div>
+    <div class="field"><label>הקשר (לא חובה)</label><input class="input" id="qeCtx" maxlength="200" value="${esc(x?.context || '')}" placeholder="למשל: בשיעור גמרא"></div>
+    <p class="err" id="qeErr"></p>
+    <div class="actions"><button class="btn" data-close>ביטול</button><button class="btn primary" id="qeSave">שמירה</button></div>`;
+  let mode = dialog ? 'dlg' : 'one';
+  body.querySelector('#qeMode').onclick = e => { const b = e.target.closest('button'); if (!b) return; mode = b.dataset.v; body.querySelectorAll('#qeMode button').forEach(y => y.classList.toggle('on', y === b)); body.querySelector('#qeOne').classList.toggle('hidden', mode !== 'one'); body.querySelector('#qeDlg').classList.toggle('hidden', mode !== 'dlg'); };
+  body.querySelector('#qeSave').onclick = async () => {
+    const err = body.querySelector('#qeErr');
+    const q = { id: x?.id || nextQuoteId(), date: body.querySelector('#qeDate').value || undefined };
+    const ctx = body.querySelector('#qeCtx').value.trim(); if (ctx) q.context = ctx;
+    if (x?.tags) q.tags = x.tags;
+    if (mode === 'one') {
+      q.text = body.querySelector('#qeText').value.trim(); q.by = body.querySelector('#qeBy').value.trim();
+      if (!q.text || !q.by) { err.textContent = 'צריך ציטוט ומי אמר'; return; }
+    } else {
+      q.lines = body.querySelector('#qeLines').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const i = l.indexOf(':'); return i > 0 ? { by: l.slice(0, i).trim(), text: l.slice(i + 1).trim() } : null; });
+      if (!q.lines.length || q.lines.some(l => !l || !l.by || !l.text)) { err.textContent = 'כל שורה צריכה להיות "שם: מה אמר"'; return; }
+    }
+    if (!q.date) delete q.date;
+    const list = S.quotes.quotes || [];
+    const next = { ...S.quotes, quotes: x ? list.map(y => y.id === x.id ? q : y) : [...list, q] };
+    if (await saveQuotes(next, x ? 'הציטוט עודכן ✓' : 'הציטוט נוסף ✓')) closeSheet('#userSheet');
+  };
+  openSheet('#userSheet');
+  setTimeout(() => body.querySelector(dialog ? '#qeLines' : '#qeText').focus(), 200);
+}
+function nextQuoteId() {
+  const n = Math.max(0, ...(S.quotes?.quotes || []).map(q => +String(q.id).replace(/\D/g, '') || 0)) + 1;
+  return 'q' + String(n).padStart(4, '0');
+}
+
+function renderBoard() {
+  const el = $('#lbList'); if (!el) return;
+  const rows = [...S.scores].sort((a, b) => (b.best || 0) - (a.best || 0));
+  el.innerHTML = rows.length ? rows.map((x, i) => `<div class="lbrow" data-sc="${esc(x.id)}">
+      <b>${['🥇', '🥈', '🥉'][i] || i + 1}</b>
+      <div><b>${esc(x.name)}</b><div class="hint">${x.games || 0} משחקים · ${x.answered ? Math.round((x.correct || 0) / x.answered * 100) : 0}% נכונות · רצף שיא ${x.streak || 0}</div></div>
+      <input class="input" type="number" min="0" max="100000" step="1" value="${x.best || 0}" aria-label="ניקוד">
+      <div class="ops"><button class="btn small" data-lb="save">שמירה</button><button class="btn small danger" data-lb="del">מחיקה</button></div></div>`).join('')
+    : '<p class="hint">עוד אף אחד לא שיחק.</p>';
+  $('#lbReset').disabled = !rows.length;
+}
+$('#lbList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-lb]'); if (!b) return;
+  const row = b.closest('[data-sc]'), id = row.dataset.sc, x = S.scores.find(y => y.id === id);
+  if (S.demo) { if (b.dataset.lb === 'del') S.scores = S.scores.filter(y => y !== x); else x.best = +row.querySelector('input').value; renderBoard(); toast('מצב תצוגה: לא נשמר'); return; }
+  const { db, F } = S.fb;
+  try {
+    if (b.dataset.lb === 'save') { const v = Math.max(0, Math.min(100000, Math.round(+row.querySelector('input').value || 0))); await F.updateDoc(F.doc(db, 'scores', id), { best: v }); toast(`הניקוד של ${x.name} עודכן ל־${v}`); }
+    if (b.dataset.lb === 'del' && confirm(`למחוק את ${x.name} מטבלת השיאים?`)) { await F.deleteDoc(F.doc(db, 'scores', id)); toast('נמחק מהטבלה'); }
+  } catch (x2) { toast('שגיאה: ' + (x2.code || x2.message)); }
+});
+$('#lbReset').onclick = async () => {
+  if (!confirm('למחוק את כל טבלת השיאים של משחק הציטוטים?')) return;
+  if (S.demo) { S.scores = []; renderBoard(); return; }
+  const { db, F } = S.fb;
+  await Promise.all(S.scores.map(x => F.deleteDoc(F.doc(db, 'scores', x.id)))).then(() => toast('הטבלה אופסה'), x => toast('שגיאה: ' + (x.code || x.message)));
+};
 
 // ================= messages =================
 let aud = 'all', audUids = [];

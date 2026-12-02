@@ -24,6 +24,10 @@ let users = [];
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 
 db.doc('config/schedule').onSnapshot(s => { if (s.exists) { schedule = newestSchedule(s.data(), DEFAULT_SCHEDULE); log('schedule loaded', schedule.rev || 0); } }, e => log('schedule error', e.message));
+// who may use luz (central admin page → sites): guest / registered = everyone signed up; approved = only those approved for luz
+let site = {};
+db.doc('config/site').onSnapshot(s => { site = s.exists ? s.data() : {}; }, e => log('site error', e.message));
+const allowed = u => !u.blocked && ((site.pages?.luz?.access || 'guest') !== 'approved' || u.approved?.luz === true);
 db.collection('users').onSnapshot(s => {
   users = s.docs.map(d => ({ id: d.id, ref: d.ref, ...d.data() }));
   log('users:', users.length);
@@ -89,7 +93,7 @@ async function claim(id, data = {}) {
 function dueAt(now) {
   const out = [];
   for (const u of users) {
-    if (u.blocked || !(u.tokens || []).length) continue;
+    if (!allowed(u) || !u.units || !(u.tokens || []).length) continue;
     const prefs = normPrefs(u.prefs);
     if (!prefs.enabled) continue;
     const target = now.minutes + prefs.lead;           // the transition we announce now
@@ -135,7 +139,7 @@ async function deliver(doc) {
   if (!ok) return;
   const m = doc.data();
   try {
-    const targets = users.filter(u => !u.blocked && (m.audience === 'all' || (m.uids || []).includes(u.id)));
+    const targets = users.filter(u => allowed(u) && (m.audience === 'all' || (m.uids || []).includes(u.id)));
     const delivered = await push(targets.map(user => ({ user, title: m.title, body: m.body || '', tag: 'msg-' + doc.id })));
     await doc.ref.update({ status: 'sent', sentAt: FieldValue.serverTimestamp(), delivered });
     log('message sent', doc.id, targets.length, 'users,', delivered, 'devices');
