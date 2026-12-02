@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14112B">
+<title>מחזור ה׳</title>
+<meta name="description" content="הבית של מחזור ה׳ בהר עציון לצעירים: ציטוטים, מערכת שעות ועוד.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%2314112B'/><path d='M4 52 22 28l9 10 9-16 20 30z' fill='%23FFB547'/><circle cx='47' cy='15' r='5' fill='%23FFE8B0'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Suez+One&family=Rubik:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#F6F3EC;--surface:#FFFFFF;--ink:#1D1930;--muted:#6A6580;--line:#E5E0D4;
+  --sky1:#14112B;--sky2:#2A2160;--hill1:#5A47B0;--hill2:#2A2160;--hill3:#1B1640;
+  --gold:#FFB547;--moon:#FFE8B0;--hero-ink:#FBF7EE;--hero-muted:#BDB6E0;
+  --display:"Suez One","Rubik",Georgia,serif;--body:"Rubik",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --shadow:0 1px 2px rgba(29,25,48,.06),0 10px 30px -12px rgba(29,25,48,.22);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F0D1C;--surface:#1A1730;--ink:#F1EEFA;--muted:#A49FC2;--line:#2C2850;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 30px -12px rgba(0,0,0,.7);color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F0D1C;--surface:#1A1730;--ink:#F1EEFA;--muted:#A49FC2;--line:#2C2850;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 30px -12px rgba(0,0,0,.7);color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.55;min-height:100vh}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1040px;margin:0 auto;padding-inline:16px}
+
+/* hero */
+.hero{position:relative;color:var(--hero-ink);background:linear-gradient(180deg,var(--sky1) 0%,var(--sky2) 100%);overflow:hidden;padding-top:max(44px,env(safe-area-inset-top))}
+.stars{position:absolute;inset:0;pointer-events:none}
+.stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;opacity:.7;animation:tw 3.5s ease-in-out infinite}
+@keyframes tw{50%{opacity:.15}}
+.moon{position:absolute;top:84px;inset-inline-end:max(24px,8vw);width:64px;height:64px;border-radius:50%;background:var(--moon);box-shadow:0 0 60px 10px rgba(255,232,176,.25)}
+.hero-in{position:relative;padding-bottom:clamp(120px,22vw,210px)}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:.86rem;font-weight:500;color:var(--gold);background:rgba(255,181,71,.12);border:1px solid rgba(255,181,71,.25);padding:5px 12px;border-radius:999px}
+h1{font-family:var(--display);font-weight:400;margin:18px 0 0;line-height:.95;font-size:clamp(3.4rem,15vw,7.5rem);letter-spacing:-.02em}
+h1 .he{color:var(--gold);display:inline-block;transform:rotate(-4deg)}
+.place{font-family:var(--display);font-size:clamp(1.3rem,4.6vw,2rem);margin:10px 0 0;color:var(--hero-ink);opacity:.92}
+.tag{margin:14px 0 0;color:var(--hero-muted);font-size:1.05rem;max-width:34ch}
+.hills{position:absolute;inset-inline:0;bottom:-1px;width:100%;height:auto;display:block}
+
+/* sites */
+main{padding-block:8px 64px}
+h2{font-family:var(--display);font-weight:400;font-size:1.7rem;margin:34px 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.site{background:var(--surface);border-radius:22px;padding:22px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden;transition:transform .18s,box-shadow .18s;border:1px solid transparent}
+.site:hover{transform:translateY(-4px)}
+.site:focus-visible{outline:3px solid var(--c);outline-offset:3px}
+.site::before{content:"";position:absolute;inset-inline:0;top:0;height:6px;background:var(--c)}
+.head{display:flex;align-items:center;gap:14px}
+.icon{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;flex:none;background:var(--soft);color:var(--c);font-size:1.6rem}
+.icon img{width:100%;height:100%;border-radius:14px}
+.site h3{font-family:var(--display);font-weight:400;font-size:1.45rem;margin:0;line-height:1.15}
+.site .url{font-size:.8rem;color:var(--muted);direction:ltr;text-align:right}
+.site p{margin:0;color:var(--muted)}
+.peek{background:var(--soft);border-radius:14px;padding:12px 14px;font-size:.98rem;color:var(--ink);min-height:3.2em}
+.peek small{display:block;color:var(--muted);margin-top:4px;font-size:.82rem}
+.go{margin-top:auto;font-weight:600;color:var(--c);display:inline-flex;align-items:center;gap:6px}
+.site:hover .go svg{transform:translateX(-4px)}
+.go svg{transition:transform .18s}
+.badge{vertical-align:middle;margin-inline-start:6px;font-family:var(--body);font-size:.72rem;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--c)}
+.s-quotes{--c:#D9480F;--soft:#FFF1E6}
+.s-luz{--c:#1F5BD6;--soft:#E3EBFC}
+.s-milim{--c:#4A33C4;--soft:#ECE9FB}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .s-quotes{--c:#FF8A4C;--soft:#3A2118}:root:not([data-theme="light"]) .s-luz{--c:#7EA6FF;--soft:#1F2A44}:root:not([data-theme="light"]) .s-milim{--c:#9C8CFF;--soft:#2A2550}}
+:root[data-theme="dark"] .s-quotes{--c:#FF8A4C;--soft:#3A2118}:root[data-theme="dark"] .s-luz{--c:#7EA6FF;--soft:#1F2A44}:root[data-theme="dark"] .s-milim{--c:#9C8CFF;--soft:#2A2550}
+
+footer{text-align:center;color:var(--muted);font-size:.85rem;padding:8px 16px 40px}
+footer b{font-family:var(--display);font-weight:400;color:var(--ink)}
+.theme{position:absolute;top:max(16px,env(safe-area-inset-top));inset-inline-end:16px;z-index:2;background:transparent;border:1px solid rgba(255,255,255,.2);color:var(--hero-ink);border-radius:999px;width:40px;height:40px;display:grid;place-items:center;cursor:pointer}
+.theme:hover{background:rgba(255,255,255,.08)}
+@media (prefers-reduced-motion:reduce){.stars i{animation:none}.site,.go svg{transition:none}}
+@media (max-width:520px){.moon{width:44px;height:44px;top:76px}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="stars" id="stars" aria-hidden="true"></div>
+  <div class="moon" aria-hidden="true"></div>
+  <button class="theme" id="theme" aria-label="מצב כהה או בהיר" title="מצב כהה/בהיר">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+  </button>
+  <div class="wrap hero-in">
+    <span class="kicker">⛰️ השכבה שלנו</span>
+    <h1>מחזור <span class="he">ה׳</span></h1>
+    <p class="place">הר עציון לצעירים</p>
+    <p class="tag">מחזור ה׳ הידידים בה׳ הידידה. כל מה שלנו, במקום אחד.</p>
+  </div>
+  <svg class="hills" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 120 140 70l120 50 170-95 150 85 120-40 160 70 140-80 180 90 140-50 120 30v90H0z" fill="var(--hill1)" opacity=".55"/>
+    <path d="M0 160 180 100l150 60 200-80 170 90 150-50 190 70 170-60 230 60v70H0z" fill="var(--hill2)"/>
+    <path d="M0 220V190c120-20 260-40 420-28s330 30 520 14 360-30 500-10v54z" fill="var(--bg)"/>
+  </svg>
+</header>
+
+<main class="wrap">
+  <h2>מה יש פה</h2>
+  <div class="grid">
+    <a class="site s-quotes" href="quotes/">
+      <div class="head">
+        <span class="icon"><img src="quotes/logo.svg" alt=""></span>
+        <div><h3>ציטוטי השכבה</h3><div class="url">reembir.com/5/quotes</div></div>
+      </div>
+      <p>כל מה שנאמר ולא יישכח, עם חיפוש לפי מילה או לפי מי שאמר.</p>
+      <div class="peek" id="peek">טוען ציטוט…</div>
+      <span class="go">לציטוטים <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
+    </a>
+
+    <a class="site s-luz" href="luz/">
+      <div class="head">
+        <span class="icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="17" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M7.5 13.5h3M13.5 13.5h3M7.5 17h3"/></svg></span>
+        <div><h3>מערכת שעות</h3><div class="url">reembir.com/5/luz</div></div>
+      </div>
+      <p>מה יש עכשיו ומה אחר כך, עם התראות לפני כל שיעור.</p>
+      <span class="go">למערכת <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
+    </a>
+
+    <a class="site s-milim" href="milim/">
+      <div class="head">
+        <span class="icon">🏁</span>
+        <div><h3>מחזור המלכים במילים <span class="badge">הסתיים</span></h3><div class="url">reembir.com/5/milim</div></div>
+      </div>
+      <p>תחרות 500 המילים של הקבוצה. נסגרה ב-10.10.26, ונשאר הסיכום: מי כתב הכי הרבה ומי הכי קצת.</p>
+      <span class="go">לסיכום <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
+    </a>
+  </div>
+</main>
+
+<footer><b>מחזור ה׳</b> · הר עציון לצעירים</footer>
+
+<script>
+(function(){
+  const root=document.documentElement;
+  try{const t=localStorage.getItem("quotes-theme"); if(t) root.dataset.theme=t;}catch(e){}
+  document.getElementById("theme").onclick=()=>{
+    const dark=root.dataset.theme?root.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme=dark?"light":"dark";
+    try{localStorage.setItem("quotes-theme",root.dataset.theme);}catch(e){}
+  };
+  // stars
+  const box=document.getElementById("stars");
+  for(let i=0;i<46;i++){const s=document.createElement("i");s.style.top=Math.random()*70+"%";s.style.left=Math.random()*100+"%";s.style.animationDelay=(Math.random()*3.5)+"s";if(Math.random()<.2){s.style.width=s.style.height="3px";}box.append(s);}
+  // a random quote
+  const peek=document.getElementById("peek");
+  const esc=s=>(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  fetch("quotes/quotes.json",{cache:"no-cache"}).then(r=>r.json()).then(d=>{
+    const qs=(d.quotes||[]).filter(q=>q.text); if(!qs.length){peek.textContent="עוד אין ציטוטים.";return;}
+    const q=qs[Math.floor(Math.random()*qs.length)];
+    peek.innerHTML=`"${esc(q.text)}"<small>— ${esc(q.by)} · אחד מתוך ${d.quotes.length} ציטוטים</small>`;
+  }).catch(()=>{peek.textContent="תיכנסו לראות.";});
+})();
+</script>
+</body>
+</html>
