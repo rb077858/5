@@ -160,28 +160,52 @@ function curList(s = S.draft) {
   if (k.startsWith('t:')) return s.templates[k.slice(2)]?.items || null;
   return (s.days[k.slice(1)] ||= []);
 }
-function selectKey(k) { S.key = k; renderSchedule(); }
+function selectKey(k) {
+  const prev = S.key; S.key = k;
+  if (prev !== k && prev.startsWith('date:')) pruneDate(prev.slice(5));
+  renderSchedule();
+}
+// a date change that ended up the same as the regular day (or empty and never filled) is noise: drop it
+const strip = items => JSON.stringify((items || []).map(({ id, ...x }) => x));
+function pruneDate(d) {
+  const o = S.draft.dates[d]; if (!o || o.note || o.off || o.template) return;
+  const same = strip(o.items) === strip(S.draft.days[weekdayOf(d)]);
+  if (!same && (o.items || []).length) return;
+  S.history.push(JSON.stringify(S.draft));
+  delete S.draft.dates[d];
+  toast(`לא שיניתם כלום ב${keyLabel('date:' + d)}, אז הוא חזר להיות יום רגיל`);
+}
 
 function renderSchedule() {
   if (!S.draft) return;
   const dirty = isDirty();
   $('#savebar').classList.toggle('dirty', dirty);
-  $('#dirtyMsg').textContent = dirty ? 'יש שינויים שלא פורסמו' : 'כל השינויים שמורים';
+  $('#dirtyMsg').textContent = dirty ? 'יש שינויים שהתלמידים עוד לא רואים. לחצו "שמירה ופרסום".' : 'כל השינויים שמורים ומפורסמים';
   $('#saveBtn').disabled = !dirty; $('#undoBtn').disabled = !S.history.length;
 
-  const tabs = [0, 1, 2, 3, 4, 5].map(i => `<button data-k="d${i}" class="${S.key === 'd' + i ? 'on' : ''}">${WEEKDAYS[i]}</button>`)
-    .concat(Object.entries(S.draft.templates).map(([id, t]) => `<button data-k="t:${id}" class="${S.key === 't:' + id ? 'on' : ''}">📋 ${esc(t.name)}</button>`));
-  $('#dayTabs').innerHTML = tabs.join('');
+  $('#dayTabs').innerHTML = [0, 1, 2, 3, 4, 5].map(i => `<button data-k="d${i}" class="${S.key === 'd' + i ? 'on' : ''}">${WEEKDAYS[i]}</button>`).join('');
+  const tpls = Object.entries(S.draft.templates);
+  $('#tplTabs').innerHTML = tpls.map(([id, t]) => `<button data-k="t:${id}" class="${S.key === 't:' + id ? 'on' : ''}">📋 ${esc(t.name)}</button>`).join('');
+  $('#tplRow').classList.toggle('hidden', !tpls.length);
   const today = israelNow().date;
-  $('#dateChips').innerHTML = Object.keys(S.draft.dates).sort().filter(d => d >= addDays(today, -7))
-    .map(d => `<button class="datechip ${S.key === 'date:' + d ? 'on' : ''}" data-k="date:${d}">${keyLabel('date:' + d)}${S.draft.dates[d].off ? ' · חופש' : S.draft.dates[d].template ? ' · תבנית' : ''}</button>`).join('');
-  if (S.key.startsWith('date:')) $('#dateKey').value = S.key.slice(5);
+  const dates = Object.keys(S.draft.dates).sort().filter(d => d >= addDays(today, -7));
+  $('#dateChips').innerHTML = dates.map(d => `<button class="datechip ${S.key === 'date:' + d ? 'on' : ''}" data-k="date:${d}">${keyLabel('date:' + d)}${S.draft.dates[d].off ? ' · חופש' : S.draft.dates[d].template ? ' · תבנית' : ''}</button>`).join('');
+  $('#chipsRow').classList.toggle('hidden', !dates.length);
+  $('#dateKey').value = S.key.startsWith('date:') ? S.key.slice(5) : '';
+  $('#dToday').classList.toggle('primary', S.key === 'date:' + today);
+  $('#dTomorrow').classList.toggle('primary', S.key === 'date:' + addDays(today, 1));
 
   renderDayHead();
   renderLib();
   renderItems();
 }
 $('#dayTabs').onclick = e => { const b = e.target.closest('[data-k]'); if (b) selectKey(b.dataset.k); };
+$('#tplTabs').onclick = e => { const b = e.target.closest('[data-k]'); if (b) selectKey(b.dataset.k); };
+$('#dToday').onclick = () => selectKey('date:' + israelNow().date);
+$('#dTomorrow').onclick = () => selectKey('date:' + addDays(israelNow().date, 1));
+// the help opens by itself until it has been closed once
+(() => { const h = $('#helpBox'); let seen = null; try { seen = localStorage.getItem('luz-admin-help'); } catch {}
+  h.open = !seen; h.addEventListener('toggle', () => { if (!h.open) try { localStorage.setItem('luz-admin-help', '1'); } catch {} }); })();
 $('#dateChips').onclick = e => { const b = e.target.closest('[data-k]'); if (b) selectKey(b.dataset.k); };
 $('#dateKey').onchange = e => { if (e.target.value) selectKey('date:' + e.target.value); };
 
@@ -189,15 +213,27 @@ function renderDayHead() {
   const el = $('#dayHead'), k = S.key;
   if (k.startsWith('date:')) {
     const d = k.slice(5), o = S.draft.dates[d], wd = weekdayOf(d);
-    const tplOpts = Object.entries(S.draft.templates).map(([id, t]) => `<button class="btn small" data-act="tpl" data-id="${id}">לפי ${esc(t.name)}</button>`).join('');
+    const regular = wd === 6 ? 'שבת (אין מערכת)' : 'המערכת הרגילה של יום ' + WEEKDAYS[wd];
+    const tplOpts = Object.entries(S.draft.templates).map(([id, t]) => `<button class="opt" data-act="tpl" data-id="${id}"><b>📋 ${esc(t.name)}</b><span>להחיל את התבנית על התאריך</span></button>`).join('');
     if (!o) {
-      el.innerHTML = `<b>${keyLabel(k)}</b><p class="hint">אין שינוי לתאריך הזה, ולכן הוא לפי ${wd === 6 ? 'שבת (אין מערכת)' : 'יום ' + WEEKDAYS[wd]}. אפשר ליצור לו מערכת מיוחדת:</p>
-        <div class="row wrapline">${wd < 6 ? `<button class="btn small primary" data-act="copyDay">עריכה על בסיס יום ${WEEKDAYS[wd]}</button>` : ''}${tplOpts}<button class="btn small" data-act="empty">מערכת ריקה</button><button class="btn small" data-act="off">יום ללא לימודים</button></div>`;
+      el.innerHTML = `<b>${keyLabel(k)}</b><span class="dayhead-kind date">תאריך</span>
+        <p class="hint" style="margin:6px 0 0">כרגע אין שינוי בתאריך הזה, אז התלמידים רואים את ${regular}. מה רוצים לעשות בו?</p>
+        <div class="opts">
+          ${wd < 6 ? `<button class="opt main" data-act="copyDay"><b>לשנות משהו ביום הזה</b><span>מתחילים מהמערכת של יום ${WEEKDAYS[wd]} ומשנים</span></button>` : ''}
+          <button class="opt" data-act="off"><b>🏖️ אין לימודים</b><span>חופש, יציאה הביתה וכו׳</span></button>
+          ${tplOpts}
+          <button class="opt" data-act="empty"><b>מערכת ריקה</b><span>בונים את היום מאפס</span></button>
+        </div>`;
     } else {
-      el.innerHTML = `<div class="row wrapline"><b class="grow">${keyLabel(k)} · ${o.off ? 'יום ללא לימודים' : o.template ? 'לפי ' + esc(S.draft.templates[o.template]?.name || 'תבנית') : 'מערכת מיוחדת'}</b>
-        ${o.template ? '<button class="btn small" data-act="detach">עריכה חופשית</button>' : ''}
-        <button class="btn small danger" data-act="removeDate">ביטול השינוי (חזרה לרגיל)</button></div>
-        <div class="field"><label for="dNote">הודעה שתופיע ביום הזה</label><input class="input" id="dNote" value="${esc(o.note || '')}" placeholder="${o.off ? 'למשל: חופשת סוכות' : 'למשל: יום סיור'}"></div>`;
+      const what = o.off ? 'אין לימודים' : o.template ? 'לפי ' + esc(S.draft.templates[o.template]?.name || 'תבנית') : 'מערכת מיוחדת';
+      el.innerHTML = `<b>${keyLabel(k)}</b><span class="dayhead-kind date">${what}</span>
+        <p class="hint" style="margin:6px 0 0">${o.off ? 'בתאריך הזה התלמידים יראו שאין לימודים.' : o.template ? 'התאריך משתמש בתבנית. כדי לשנות בו שיעורים, לחצו "עריכה חופשית".' : 'השינויים כאן חלים רק על התאריך הזה. שאר השבועות נשארים רגילים.'}</p>
+        <div class="field"><label for="dNote">הודעה לתלמידים ביום הזה (לא חובה)</label><input class="input" id="dNote" value="${esc(o.note || '')}" placeholder="${o.off ? 'למשל: חופשת חנוכה' : 'למשל: יום סיור'}"></div>
+        <div class="row wrapline back-normal">
+          ${o.template ? '<button class="btn small" data-act="detach">עריכה חופשית</button>' : ''}
+          <span class="grow"></span>
+          <button class="btn small danger" data-act="removeDate">↩ חזרה למערכת הרגילה${wd < 6 ? ' של יום ' + WEEKDAYS[wd] : ''}</button>
+        </div>`;
       el.querySelector('#dNote').onchange = e => change(s => { s.dates[d].note = e.target.value.trim(); });
     }
   } else if (k.startsWith('t:')) {
@@ -208,7 +244,8 @@ function renderDayHead() {
     el.querySelector('#tName').onchange = e => change(s => { s.templates[id].name = e.target.value.trim() || 'תבנית'; });
   } else {
     const wd = +k.slice(1);
-    el.innerHTML = `<div class="row wrapline"><b class="grow">המערכת הקבועה של יום ${WEEKDAYS[wd]}</b>
+    el.innerHTML = `<div class="row wrapline"><div class="grow"><b>יום ${WEEKDAYS[wd]}</b><span class="dayhead-kind">מערכת קבועה</span>
+      <p class="hint" style="margin:4px 0 0">שינוי כאן יופיע בכל יום ${WEEKDAYS[wd]}. לשינוי של פעם אחת, בחרו "שינוי לתאריך" למעלה.</p></div>
       <select class="input" id="copyTo" style="width:auto"><option value="">העתקת היום הזה אל…</option>${[0, 1, 2, 3, 4, 5].filter(i => i !== wd).map(i => `<option value="d${i}">יום ${WEEKDAYS[i]}</option>`).join('')}<option value="newtpl">תבנית חדשה</option></select></div>`;
     el.querySelector('#copyTo').onchange = e => {
       const to = e.target.value; e.target.value = ''; if (!to) return;
@@ -228,7 +265,7 @@ $('#dayHead').onclick = e => {
     case 'empty': change(s => { s.dates[d] = { items: [], note: '' }; }); break;
     case 'off': change(s => { s.dates[d] = { off: true, note: '' }; }); break;
     case 'detach': change(s => { const o = s.dates[d]; s.dates[d] = { items: fresh(s.templates[o.template]?.items), note: o.note || '' }; }); break;
-    case 'removeDate': change(s => { delete s.dates[d]; }); break;
+    case 'removeDate': change(s => { delete s.dates[d]; }); toast('התאריך חזר למערכת הרגילה · אפשר לבטל'); break;
     case 'delTpl': if (confirm('למחוק את התבנית?')) { const id = S.key.slice(2); change(s => { delete s.templates[id]; for (const x of Object.values(s.dates)) if (x.template === id) { delete x.template; x.items = []; } }); selectKey('d0'); } break;
   }
 };
@@ -268,7 +305,13 @@ $('#items').addEventListener('click', e => {
   if (b.dataset.op === 'del') { const it = curList()[i]; change(() => curList().splice(i, 1)); toast(`"${it.title}" נמחק · אפשר לבטל`); }
 });
 
-$('#dragMode').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.dragMode = b.dataset.v; [...e.currentTarget.children].forEach(x => x.classList.toggle('on', x === b)); };
+const DRAG_HINT = {
+  slots: 'גרירה עם ⋮⋮: השעות נשארות במקום והשיעורים מתחלפים ביניהם. למשל, גוררים "אנגלית" למקום של "מתמטיקה" והם מחליפים שעות.',
+  flow: 'גרירה עם ⋮⋮: כל שיעור שומר על האורך שלו, וכל מה שאחריו זז בהתאם. מתאים להכנסת שיעור באמצע היום.',
+};
+const renderDragHint = () => { $('#dragHint').textContent = DRAG_HINT[S.dragMode]; };
+renderDragHint();
+$('#dragMode').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.dragMode = b.dataset.v; [...e.currentTarget.children].forEach(x => x.classList.toggle('on', x === b)); renderDragHint(); };
 $('#flowBtn').onclick = () => change(() => {
   const l = curList(); l.sort((a, b) => toMin(a.start) - toMin(b.start));
   for (let i = 1; i < l.length; i++) { const dur = toMin(l[i].end) - toMin(l[i].start); l[i].start = l[i - 1].end; l[i].end = toHHMM(Math.min(toMin(l[i].start) + Math.max(dur, 5), 1439)); }
