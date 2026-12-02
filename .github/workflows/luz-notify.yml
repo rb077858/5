@@ -65,9 +65,12 @@ jobs:
           if [ $SECONDS -lt 300 ]; then
             echo "The sender stopped within 5 minutes; not starting another run (the hourly schedule will retry)."
           else
-            runs() { gh api "repos/$REPO/actions/workflows/luz-notify.yml/runs?status=$1&per_page=1" --jq .total_count || echo 0; }
-            active=$(( $(runs in_progress) + $(runs queued) ))
-            if [ "$active" -le 1 ]; then
+            # other runs that are really running (not this one, and not one stuck in the queue for over 10 minutes);
+            # a stuck "queued" run once broke the chain for hours
+            others() { gh api "repos/$REPO/actions/workflows/luz-notify.yml/runs?status=$1&per_page=20" \
+              --jq "[.workflow_runs[] | select(.id != $GITHUB_RUN_ID) | select(\"$1\" == \"in_progress\" or (now - (.created_at | fromdateiso8601) < 600))] | length" || echo 0; }
+            active=$(( $(others in_progress) + $(others queued) ))
+            if [ "$active" -eq 0 ]; then
               gh api -X POST "repos/$REPO/actions/workflows/luz-notify.yml/dispatches" -f ref="$REF" && echo "Started the next run."
             else
               echo "Another run is already active ($active), so not starting one."
