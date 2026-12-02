@@ -151,7 +151,7 @@ footer b{font-family:var(--display);font-weight:400;color:var(--ink)}
 })();
 </script>
 <script type="module">
-import { account } from "./account/account.js?v=1";
+import { account } from "./account/account.js?v=2";
 const acc = account("home");
 acc.mountChip(document.getElementById("accSlot"));
 // a random quote, only for whoever may see the quotes
@@ -161,8 +161,8 @@ let shown=false;
 acc.on(async s=>{
   if(s.loading || shown) return;
   const a=s.site_cfg?.pages?.quotes?.access||"guest", u=s.user;
-  const ok=a==="guest" || (u && !u.blocked && (a==="registered" || u.approved?.quotes));
-  if(!ok){ peek.textContent = u ? "הציטוטים פתוחים רק למי שקיבל אישור. אפשר לבקש גישה בדף הציטוטים." : "הציטוטים רק למחוברים. נכנסים ומגלים 😉"; return; }
+  const ok=a==="guest" || (u && !u.blocked && (a==="registered" || u.verified));
+  if(!ok){ peek.textContent = u ? "הציטוטים פתוחים רק למשתמשים מאומתים. אפשר לבקש אימות בדף הציטוטים." : "הציטוטים רק למחוברים. נכנסים ומגלים 😉"; return; }
   shown=true;
   try{
     const {db,F}=await acc.fb(); const d=(await F.getDoc(F.doc(db,"content","quotes"))).data()||{};

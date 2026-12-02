@@ -2,10 +2,11 @@
 // A student signs up once (name + phone, no password) and is logged in everywhere on this device;
 // another device joins the same account by typing the phone number.
 // Each site has an access level the admin sets (config/site → pages.<site>.access):
-//   guest = everyone · registered = any signed-up student · approved = only students the admin approved for that site.
+//   guest = everyone · registered = any user · verified = only users the admin verified.
+// Verification is one status per user (users/{acct}.verified); a user asks for it (verifyRequest) and the admin decides.
 //
 // Usage in a page:
-//   import { account } from '../account/account.js?v=1';
+//   import { account } from '../account/account.js?v=2';
 //   const acc = account('quotes');            // the site id
 //   acc.mountChip(document.querySelector('#accountSlot'));
 //   acc.on(s => { if (s.allowed) show(); });  // s: { loading, user, acct, uid, access, allowed, pending, blocked }
@@ -37,7 +38,7 @@ export function account(site) {
 
   // ---------- styles + sheet ----------
   const link = document.createElement('link');
-  link.rel = 'stylesheet'; link.href = new URL('account.css?v=1', import.meta.url).href;
+  link.rel = 'stylesheet'; link.href = new URL('account.css?v=2', import.meta.url).href;
   document.head.append(link);
   const bg = document.createElement('div');
   bg.className = 'acc-bg'; bg.innerHTML = '<div class="acc-sheet" role="dialog" aria-modal="true"><button class="acc-x" aria-label="סגירה">✕</button><div class="acc-body"></div></div>';
@@ -57,10 +58,10 @@ export function account(site) {
     const u = st.user;
     st.blocked = !!u?.blocked;
     st.access = st.site_cfg?.pages?.[site]?.access || 'guest';
-    const approved = !!u?.approved?.[site];
-    st.allowed = st.access === 'guest' || (!!u && !st.blocked && (st.access === 'registered' || approved));
-    st.pending = !!u && !st.blocked && st.access === 'approved' && !approved;
-    st.requested = !!u?.requests?.[site];
+    st.verified = !!u?.verified;
+    st.allowed = st.access === 'guest' || (!!u && !st.blocked && (st.access === 'registered' || st.verified));
+    st.pending = !!u && !st.blocked && st.access === 'verified' && !st.verified;
+    st.requested = !!u?.verifyRequest;
     subs.forEach(f => { try { f(st); } catch (e) { console.error(e); } });
     renderChips();
   }
@@ -160,7 +161,7 @@ export function account(site) {
         const acct = F.doc(F.collection(db, 'users')).id, name = deviceName();
         const batch = F.writeBatch(db);
         batch.set(F.doc(db, 'users', acct), { firstName, lastName, phone, nameKey: key, ua: navigator.userAgent.slice(0, 180),
-          tokens: [], devices: { [uid]: { name, token: null, at: F.serverTimestamp() } }, requests: { [site]: F.serverTimestamp() },
+          tokens: [], devices: { [uid]: { name, token: null, at: F.serverTimestamp() } }, ...(st.site_cfg?.pages?.[site]?.access === 'verified' ? { verifyRequest: F.serverTimestamp() } : {}),
           createdAt: F.serverTimestamp(), lastSeen: F.serverTimestamp() });
         batch.set(F.doc(db, 'devices', uid), { account: acct, phone, name, at: F.serverTimestamp() });
         batch.set(F.doc(db, 'phones', phone), { account: acct });
@@ -229,10 +230,9 @@ export function account(site) {
     const u = st.user; if (!u) return;
     const fmt = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jerusalem' });
     const devs = Object.entries(u.devices || {}).sort(([a], [b]) => (b === st.uid) - (a === st.uid));
-    const sites = Object.entries(st.site_cfg?.pages || {}).filter(([, p]) => p.access === 'approved');
     const html = `<div data-view="account">
       <div class="acc-me"><div class="acc-avatar">${esc((u.firstName || '?')[0])}</div><div><h2>${esc(u.firstName)} ${esc(u.lastName)}</h2><div class="acc-hint" dir="ltr" style="text-align:right">${esc(showPhone(u.phone))}</div></div></div>
-      ${sites.length ? `<h3>גישה לאתרים</h3><div class="acc-list">${sites.map(([id]) => `<div class="acc-item"><span class="grow">${esc(SITE_NAMES[id] || id)}</span>${u.approved?.[id] ? '<span class="acc-tag ok">מאושר</span>' : u.requests?.[id] ? '<span class="acc-tag wait">ממתין לאישור</span>' : `<button class="acc-btn small" data-req="${esc(id)}">בקשת גישה</button>`}</div>`).join('')}</div>` : ''}
+      <div class="acc-item" style="margin-top:14px"><span class="grow"><b>${u.verified ? 'משתמש מאומת' : 'משתמש'}</b><small>${u.verified ? 'נכנס לכל האתרים, גם לאלה שפתוחים רק למאומתים' : 'חלק מהאתרים פתוחים רק למשתמשים מאומתים'}</small></span>${u.verified ? '<span class="acc-tag ok">מאומת ✓</span>' : u.verifyRequest ? '<span class="acc-tag wait">ממתין לאימות</span>' : '<button class="acc-btn small" data-req>בקשת אימות</button>'}</div>
       <h3>המכשירים שלי</h3>
       <p class="acc-hint">להוספת מכשיר: נכנסים לאתר בו ← "כניסה" ← מקלידים <span dir="ltr">${esc(showPhone(u.phone))}</span>.</p>
       <div class="acc-list">${devs.map(([id, d]) => `<div class="acc-item"><div class="grow"><b>${esc(d.name || 'מכשיר')}</b>${id === st.uid ? ' <span class="acc-hint">· המכשיר הזה</span>' : ''}<small>${d.token ? '🔔 מקבל התראות · ' : ''}${d.at?.toDate ? 'נוסף ' + fmt.format(d.at.toDate()) : ''}</small></div>
@@ -249,7 +249,7 @@ export function account(site) {
       </form></div>`;
     if (open) show(html); else body.innerHTML = html;
     const f = body.querySelector('form'), err = body.querySelector('.acc-err');
-    body.querySelectorAll('[data-req]').forEach(b => b.onclick = () => requestAccess(b.dataset.req));
+    body.querySelectorAll('[data-req]').forEach(b => b.onclick = () => requestAccess());
     body.querySelectorAll('[data-dev]').forEach(b => b.onclick = async () => {
       const self = b.dataset.dev === st.uid;
       if (!confirm(self ? 'להתנתק במכשיר הזה?' : 'להסיר את המכשיר מהחשבון? הוא ייצא מהחשבון ויפסיק לקבל התראות.')) return;
@@ -297,10 +297,10 @@ export function account(site) {
     };
   }
 
-  async function requestAccess(id = site) {
+  async function requestAccess() {
     if (!st.user) return;
     const { db, F } = await firebase();
-    await F.updateDoc(F.doc(db, 'users', st.acct), { [`requests.${id}`]: F.serverTimestamp() }).then(() => toast('הבקשה נשלחה למנהל ✓'), x => toast('שגיאה: ' + (x.code || x.message)));
+    await F.updateDoc(F.doc(db, 'users', st.acct), { verifyRequest: F.serverTimestamp() }).then(() => toast('הבקשה לאימות נשלחה למנהל ✓'), x => toast('שגיאה: ' + (x.code || x.message)));
   }
 
   // ---------- account chip (header button) ----------
@@ -333,11 +333,11 @@ export function account(site) {
       const u = s.user;
       cover.innerHTML = `<div class="acc-gate-card">
         <div class="acc-gate-ic">${s.blocked ? '⛔' : u ? '⏳' : '🔒'}</div>
-        <h2>${s.blocked ? 'החשבון חסום' : u ? 'מחכים לאישור' : `${esc(api.siteName)} פתוח רק למשתמשים${s.access === 'approved' ? ' מאושרים' : ' רשומים'}`}</h2>
+        <h2>${s.blocked ? 'החשבון חסום' : u ? (s.requested ? 'מחכים לאימות' : 'צריך משתמש מאומת') : `${esc(api.siteName)} פתוח רק ל${s.access === 'verified' ? 'משתמשים מאומתים' : 'משתמשים רשומים'}`}</h2>
         <p>${s.blocked ? 'המנהל חסם את החשבון הזה.'
-          : u ? (s.requested ? `שלום ${esc(u.firstName)}! הבקשה שלך לגישה ל${esc(api.siteName)} נשלחה. ברגע שהמנהל יאשר, הדף ייפתח כאן לבד.` : `שלום ${esc(u.firstName)}! כדי להיכנס ל${esc(api.siteName)} צריך אישור מהמנהל.`)
-          : 'נרשמים פעם אחת (שם ומספר טלפון, בלי סיסמה) ונכנסים לכל האתרים של המחזור.'}</p>
-        <div class="acc-actions center">${s.blocked ? '' : u ? (s.requested ? '<button class="acc-btn" data-g="acct">החשבון שלי</button>' : '<button class="acc-btn primary" data-g="req">בקשת גישה</button>')
+          : u ? (s.requested ? `שלום ${esc(u.firstName)}! הבקשה שלך להיות משתמש מאומת נשלחה. ברגע שהמנהל יאמת אותך, הדף ייפתח כאן לבד.` : `שלום ${esc(u.firstName)}! ${esc(api.siteName)} פתוח רק למשתמשים מאומתים. אפשר לבקש מהמנהל לאמת אותך.`)
+          : (s.access === 'verified' ? 'נרשמים (שם ומספר טלפון, בלי סיסמה) ומבקשים אימות מהמנהל.' : 'נרשמים פעם אחת (שם ומספר טלפון, בלי סיסמה) ונכנסים לכל האתרים של המחזור.')}</p>
+        <div class="acc-actions center">${s.blocked ? '' : u ? (s.requested ? '<button class="acc-btn" data-g="acct">החשבון שלי</button>' : '<button class="acc-btn primary" data-g="req">בקשת אימות</button>')
           : '<button class="acc-btn" data-g="login">כניסה</button><button class="acc-btn primary" data-g="reg">הרשמה</button>'}</div>
         <a class="acc-home" href="${new URL('../', import.meta.url).href}">← לדף הבית של המחזור</a></div>`;
       const on = (g, f) => { const b = cover.querySelector(`[data-g=${g}]`); if (b) b.onclick = f; };

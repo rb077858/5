@@ -34,15 +34,16 @@ service cloud.firestore {
     function orphan(a) { return !exists(userPath(a)); }
     function newAccountOrMine(a) { return (!exists(userPath(a)) && existsAfter(userPath(a))) || isMine(a); }
 
-    // הרשאה לכל אתר: guest = כולם, registered = כל משתמש רשום, approved = רק מי שהמנהל אישר לאתר הזה.
+    // שלושה סוגי מבקרים: אורח, משתמש (נרשם), משתמש מאומת (המנהל אימת אותו).
+    // לכל אתר המנהל בוחר מי נכנס: guest = כולם, registered = משתמשים (גם לא מאומתים), verified = רק מאומתים.
     function access(site) {
       return get(/databases/$(database)/documents/config/site).data.get('pages', {}).get(site, {}).get('access', 'guest');
     }
     function me() { return get(userPath(myAcct())).data; }
     function registered() { return linked() && exists(userPath(myAcct())) && me().get('blocked', false) != true; }
-    function approvedFor(site) { return registered() && me().get('approved', {}).get(site, false) == true; }
+    function verified() { return registered() && me().get('verified', false) == true; }
     function canView(site) {
-      return isAdmin() || access(site) == 'guest' || (access(site) == 'registered' && registered()) || approvedFor(site);
+      return isAdmin() || access(site) == 'guest' || (access(site) == 'registered' && registered()) || verified();
     }
 
     match /users/{a} {
@@ -52,13 +53,13 @@ service cloud.firestore {
         && validProfile(request.resource.data)
         && validPhone(request.resource.data.phone) && phoneOwner(request.resource.data.phone) == a
         && nameOwner(request.resource.data.nameKey) == a
-        && !('blocked' in request.resource.data) && !('groupOverride' in request.resource.data) && !('approved' in request.resource.data);
+        && !('blocked' in request.resource.data) && !('groupOverride' in request.resource.data) && !('verified' in request.resource.data);
       // a student edits only their own details; approval and blocking are the admin's
       allow update: if isAdmin() || (isMine(a)
         && resource.data.get('blocked', false) != true
         && validProfile(request.resource.data)
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['firstName', 'lastName', 'units', 'math', 'group', 'prefs', 'tokens', 'notif', 'ua', 'lastSeen', 'phone', 'nameKey', 'devices', 'requests'])
+             .hasOnly(['firstName', 'lastName', 'units', 'math', 'group', 'prefs', 'tokens', 'notif', 'ua', 'lastSeen', 'phone', 'nameKey', 'devices', 'verifyRequest'])
         && (request.resource.data.get('phone', '') == resource.data.get('phone', '')
             || (validPhone(request.resource.data.phone) && phoneOwner(request.resource.data.phone) == a))
         && (request.resource.data.get('nameKey', '') == resource.data.get('nameKey', '')

@@ -113,7 +113,7 @@
         <div class="row wrapline">
           <input class="input grow" id="userSearch" placeholder="חיפוש לפי שם או טלפון…" style="min-width:160px">
           <select class="input" id="userFilter" style="width:auto">
-            <option value="all">כולם</option><option value="pending">ממתינים לאישור</option><option value="active">התראות פעילות</option><option value="nopush">בלי התראות</option><option value="blocked">חסומים</option>
+            <option value="all">כולם</option><option value="pending">מבקשים אימות</option><option value="verified">מאומתים</option><option value="unverified">לא מאומתים</option><option value="active">התראות פעילות</option><option value="nopush">בלי התראות</option><option value="blocked">חסומים</option>
             <option value="g1">קבוצה 1</option><option value="g2">קבוצה 2</option><option value="u4">אנגלית 4</option><option value="u5">אנגלית 5</option><option value="m4">מתמטיקה 4</option><option value="m5">מתמטיקה 5</option><option value="m0">לא בחרו מתמטיקה</option>
           </select>
         </div>
@@ -156,8 +156,9 @@
     <section data-pane="sites" class="hidden">
       <div class="card pad">
         <h3 style="margin:0 0 4px">מי נכנס לכל אתר</h3>
-        <p class="hint">חשבון אחד לכל האתרים (שם + טלפון, בלי סיסמה). לכל אתר בוחרים מי רשאי להיכנס:</p>
-        <ul class="hint levels"><li><b>כולם</b>: גם אורחים בלי חשבון.</li><li><b>רשומים</b>: כל מי שנרשם, גם בלי אישור.</li><li><b>מאושרים</b>: רק מי שאישרת לאתר הזה. נרשם חדש רואה "מחכים לאישור" ושולח בקשה, והיא מופיעה אצלך בלשונית המשתמשים.</li></ul>
+        <p class="hint">חשבון אחד לכל האתרים (שם + טלפון, בלי סיסמה). יש שלושה סוגי מבקרים:</p>
+        <ul class="hint levels"><li><b>אורח</b>: מי שלא נרשם.</li><li><b>משתמש</b>: מי שנרשם (שם + טלפון).</li><li><b>משתמש מאומת</b>: משתמש שאתה אימתת. משתמש יכול לבקש אימות, והבקשה מופיעה בלשונית המשתמשים. האימות אחד לכל האתרים.</li></ul>
+        <p class="hint" style="margin-bottom:0">לכל אתר בוחרים מי נכנס: כולם, משתמשים, או מאומתים בלבד.</p>
       </div>
       <div id="siteList"></div>
     </section>
@@ -177,8 +178,8 @@
       </div>
       <div id="qList"></div>
       <details class="card pad" id="qPeopleBox">
-        <summary><b>👤 שמות וכינויים</b> <span class="hint">(בשביל החיפוש והשמות המלאים במשחק)</span></summary>
-        <p class="hint">לכל אומר כמו שהוא כתוב בציטוטים: שם פרטי ראשון, ואחריו כינויים מופרדים בפסיק. השם הפרטי הראשון מופיע במשחק ("תומר אדלשטיין").</p>
+        <summary><b>👤 שמות וכינויים</b> <span class="hint">(בשביל החיפוש)</span></summary>
+        <p class="hint">האומרים כתובים בשם מלא (שם פרטי ומשפחה), וכך הם מופיעים באתר ובמשחק. כאן מוסיפים לכל אחד כינויים וכתיבים נוספים, מופרדים בפסיק, שהחיפוש ימצא גם אותם.</p>
         <div id="qPeople"></div>
         <div class="actions"><button class="btn primary" id="qPeopleSave">שמירת השמות</button></div>
       </details>
@@ -246,6 +247,6 @@
 </div></div>
 
 <div class="toast" id="toast"></div>
-<script type="module" src="admin.js?v=14"></script>
+<script type="module" src="admin.js?v=15"></script>
 </body>
 </html>

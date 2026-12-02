@@ -41,11 +41,11 @@ const SITES = [
   { id: 'luz', name: 'מערכת שעות', icon: '🗓️', url: '../luz/', note: 'המערכת עצמה גלויה תמיד. הנעילה חלה על ההתראות וההודעות האישיות, ועל הדף.' },
   { id: 'milim', name: 'מחזור המלכים במילים', icon: '✍️', url: '../milim/', note: 'הנתונים כתובים בתוך הדף עצמו, ולכן הנעילה רק מסתירה אותו (מי שמבין בקוד יכול לראות).' },
 ];
-const LEVELS = [['guest', 'כולם'], ['registered', 'רשומים'], ['approved', 'מאושרים']];
+// three kinds of visitors: guest, user (signed up), verified user (verified by the admin)
+const LEVELS = [['guest', 'כולם (גם אורחים)'], ['registered', 'משתמשים'], ['verified', 'מאומתים בלבד']];
 const accessOf = id => S.site?.pages?.[id]?.access || 'guest';
 const siteName = id => SITES.find(x => x.id === id)?.name || id;
-// sites this user asked to enter and still waits for
-const pendingOf = u => SITES.filter(x => accessOf(x.id) === 'approved' && u.requests?.[x.id] && !u.approved?.[x.id]).map(x => x.id);
+const waitsForVerify = u => !u.blocked && !u.verified && !!u.verifyRequest;
 
 // ================= auth =================
 async function start() {
@@ -92,8 +92,8 @@ async function enter(user) {
   if (S.demo) {
     setPublished(def);
     S.users = demoUsers();
-    S.site = { pages: { quotes: { access: 'approved' }, luz: { access: 'guest' }, milim: { access: 'guest' } } };
-    S.quotes = { people: { 'א. כהן': ['איתי'] }, quotes: [{ id: 'q0001', date: '2026-10-26', by: 'א. כהן', text: 'ציטוט לדוגמה' }, { id: 'q0002', date: '2026-11-02', lines: [{ by: 'א. כהן', text: 'מה?' }, { by: 'י. לוי', text: 'כלום' }] }] };
+    S.site = { pages: { quotes: { access: 'verified' }, luz: { access: 'guest' }, milim: { access: 'guest' } } };
+    S.quotes = { people: { 'איתי כהן': ['כהנוביץ'] }, quotes: [{ id: 'q0001', date: '2026-10-26', by: 'איתי כהן', text: 'ציטוט לדוגמה' }, { id: 'q0002', date: '2026-11-02', lines: [{ by: 'איתי כהן', text: 'מה?' }, { by: 'יוסי לוי', text: 'כלום' }] }] };
     S.scores = [{ id: 'demo1', name: 'איתי כ.', best: 1830, games: 4, correct: 31, answered: 40, streak: 7 }, { id: 'demo2', name: 'נועם א.', best: 1210, games: 2, correct: 14, answered: 20, streak: 4 }];
     renderQuotes(); renderBoard();
     renderUsers();
@@ -121,7 +121,7 @@ async function enter(user) {
 function demoUsers() {
   const names = [['נועם', 'אברהם', 5], ['איתי', 'כהן', 4], ['יונתן', 'לוי', 5], ['אורי', 'מזרחי', 4], ['דביר', 'שפירא', 5], ['הראל', 'רוזן', 4]];
   return names.map(([f, l, u], i) => ({ id: 'demo' + i, firstName: f, lastName: l, units: u, group: groupFor(l), tokens: i % 3 ? ['x'] : [], notif: i % 3 ? 'granted' : 'denied', prefs: normPrefs(), blocked: i === 5, createdAt: null, lastSeen: null,
-    phone: '05' + String(20000000 + i * 1234567).slice(0, 8), approved: i < 3 ? { quotes: true } : {}, requests: i === 3 || i === 4 ? { quotes: { toDate: () => new Date() } } : {} }));
+    phone: '05' + String(20000000 + i * 1234567).slice(0, 8), verified: i < 3, verifyRequest: i === 3 || i === 4 ? { toDate: () => new Date() } : null }));
 }
 
 // ================= tabs =================
@@ -581,44 +581,42 @@ function filteredUsers() {
   const q = $('#userSearch').value.trim(), f = $('#userFilter').value;
   return S.users.filter(u => {
     if (q && !`${u.firstName} ${u.lastName}`.includes(q) && !(/\d/.test(q) && (u.phone || '').includes(q.replace(/\D/g, '')))) return false;
-    return f === 'all' || (f === 'pending' && pendingOf(u).length) || (f === 'active' && pushOn(u)) || (f === 'nopush' && !pushOn(u) && !u.blocked) || (f === 'blocked' && u.blocked)
+    return f === 'all' || (f === 'pending' && waitsForVerify(u)) || (f === 'verified' && u.verified) || (f === 'unverified' && !u.verified) || (f === 'active' && pushOn(u)) || (f === 'nopush' && !pushOn(u) && !u.blocked) || (f === 'blocked' && u.blocked)
       || (f === 'g1' && groupOf(u) === 1) || (f === 'g2' && groupOf(u) === 2) || (f === 'u4' && u.units === 4) || (f === 'u5' && u.units === 5) || (f === 'm4' && u.math === 4) || (f === 'm5' && u.math === 5) || (f === 'm0' && !u.math);
   }).sort((a, b) => (a.lastName || '').localeCompare(b.lastName || '', 'he') || (a.firstName || '').localeCompare(b.firstName || '', 'he'));
 }
-// one tag per site that needs approval: approved / waiting (click to approve) / not asked
+// verified / waiting (click to verify) / plain user
 function siteTags(u) {
-  return SITES.filter(x => accessOf(x.id) === 'approved').map(x => u.approved?.[x.id]
-    ? `<button class="tag ok btnish" data-site="${x.id}" data-op="revoke" title="לחיצה מבטלת את האישור">${x.icon} ${x.name} ✓</button>`
-    : u.requests?.[x.id] ? `<button class="tag wait btnish" data-site="${x.id}" data-op="approve" title="לחיצה מאשרת">${x.icon} ${x.name}: ממתין · לאשר?</button>`
-    : `<button class="tag btnish" data-site="${x.id}" data-op="approve" title="לחיצה מאשרת">${x.icon} ${x.name}: לא אושר</button>`).join('');
+  return u.verified ? '<button class="tag ok btnish" data-op="unverify" title="לחיצה מבטלת את האימות">✓ מאומת</button>'
+    : u.verifyRequest ? '<button class="tag wait btnish" data-op="verify" title="לחיצה מאמתת">⏳ ביקש אימות · לאמת?</button>'
+    : '<button class="tag btnish" data-op="verify" title="לחיצה מאמתת">משתמש (לא מאומת)</button>';
 }
-async function setApproval(u, site, on) {
-  const { F } = S.fb || {};
-  const data = on ? { [`approved.${site}`]: true } : { [`approved.${site}`]: F ? F.deleteField() : false };
-  if (S.demo) { (u.approved ||= {})[site] = on; renderUsers(); return; }
-  await updateUser(u, data);
+async function setVerified(u, on) {
+  if (S.demo) { u.verified = on; if (on) u.verifyRequest = null; renderUsers(); renderSites(); return; }
+  const { F } = S.fb;
+  await updateUser(u, on ? { verified: true, verifyRequest: F.deleteField() } : { verified: F.deleteField() });
 }
-async function denyRequest(u, site) {
-  if (S.demo) { delete u.requests?.[site]; renderUsers(); return; }
-  await updateUser(u, { [`requests.${site}`]: S.fb.F.deleteField() });
+async function denyRequest(u) {
+  if (S.demo) { u.verifyRequest = null; renderUsers(); renderSites(); return; }
+  await updateUser(u, { verifyRequest: S.fb.F.deleteField() });
 }
 function renderPending() {
-  const list = S.users.filter(u => !u.blocked && pendingOf(u).length);
-  const n = list.reduce((k, u) => k + pendingOf(u).length, 0);
+  const list = S.users.filter(waitsForVerify);
+  const n = list.length;
   $('#pendCount').textContent = n; $('#pendCount').classList.toggle('hidden', !n);
   $('#pendingBox').classList.toggle('hidden', !n);
-  $('#pendingBox').innerHTML = n ? `<h3>⏳ ממתינים לאישור (${n})</h3>` + list.flatMap(u => pendingOf(u).map(site => `
-    <div class="preq" data-id="${u.id}"><span class="grow"><b>${esc(u.firstName)} ${esc(u.lastName)}</b> <span class="hint" dir="ltr">${esc(showPhone(u.phone))}</span><br><span class="hint">רוצה להיכנס ל${esc(siteName(site))} · ${fmtTs(u.requests[site])}</span></span>
-      <button class="btn small" data-op="deny" data-site="${site}">דחייה</button><button class="btn small primary" data-op="approve" data-site="${site}">אישור</button></div>`)).join('')
-    + (n > 1 ? `<div class="actions"><button class="btn small" id="approveAll">אישור כולם</button></div>` : '') : '';
+  $('#pendingBox').innerHTML = n ? `<h3>⏳ מבקשים להיות משתמשים מאומתים (${n})</h3>` + list.map(u => `
+    <div class="preq" data-id="${u.id}"><span class="grow"><b>${esc(u.firstName)} ${esc(u.lastName)}</b> <span class="hint" dir="ltr">${esc(showPhone(u.phone))}</span><br><span class="hint">ביקש ${fmtTs(u.verifyRequest)}</span></span>
+      <button class="btn small" data-op="deny">דחייה</button><button class="btn small primary" data-op="verify">אימות</button></div>`).join('')
+    + (n > 1 ? `<div class="actions"><button class="btn small" id="approveAll">אימות כולם</button></div>` : '') : '';
   const all = $('#approveAll');
-  if (all) all.onclick = async () => { if (!confirm(`לאשר את כל ${n} הבקשות?`)) return; for (const u of list) for (const site of pendingOf(u)) await setApproval(u, site, true); };
+  if (all) all.onclick = async () => { if (!confirm(`לאמת את כל ${n} המבקשים?`)) return; for (const u of list) await setVerified(u, true); };
 }
 $('#pendingBox').addEventListener('click', async e => {
   const b = e.target.closest('[data-op]'); if (!b) return;
   const u = S.users.find(x => x.id === b.closest('[data-id]').dataset.id);
-  if (b.dataset.op === 'approve') await setApproval(u, b.dataset.site, true);
-  if (b.dataset.op === 'deny' && confirm(`לדחות את הבקשה של ${u.firstName}? הוא יוכל לבקש שוב.`)) await denyRequest(u, b.dataset.site);
+  if (b.dataset.op === 'verify') await setVerified(u, true);
+  if (b.dataset.op === 'deny' && confirm(`לדחות את הבקשה של ${u.firstName}? הוא יוכל לבקש שוב.`)) await denyRequest(u);
 });
 function renderUsers() {
   renderPending();
@@ -651,8 +649,8 @@ $('#userList').addEventListener('click', async e => {
   const b = e.target.closest('[data-op]'); if (!b) return;
   const u = S.users.find(x => x.id === b.closest('[data-id]').dataset.id);
   if (b.dataset.op === 'msg') composeTo([u.id]);
-  if (b.dataset.op === 'approve') await setApproval(u, b.dataset.site, true);
-  if (b.dataset.op === 'revoke' && confirm(`לבטל את האישור של ${u.firstName} ל${siteName(b.dataset.site)}?`)) await setApproval(u, b.dataset.site, false);
+  if (b.dataset.op === 'verify') await setVerified(u, true);
+  if (b.dataset.op === 'unverify' && confirm(`לבטל את האימות של ${u.firstName}? הוא לא ייכנס לאתרים שפתוחים רק למאומתים.`)) await setVerified(u, false);
   if (b.dataset.op === 'block') {
     if (!u.blocked && !confirm(`לחסום את ${u.firstName} ${u.lastName}? הוא לא יקבל התראות ולא יוכל לשנות פרטים.`)) return;
     await updateUser(u, { blocked: !u.blocked });
@@ -727,11 +725,11 @@ function renderSites() {
   const el = $('#siteList'); if (!el) return;
   el.innerHTML = SITES.map(x => {
     const a = accessOf(x.id);
-    const approved = S.users.filter(u => u.approved?.[x.id]).length, waiting = S.users.filter(u => pendingOf(u).includes(x.id)).length;
+    const verified = S.users.filter(u => u.verified && !u.blocked).length, waiting = S.users.filter(waitsForVerify).length;
     return `<div class="card pad site" data-site="${x.id}">
       <h3><span>${x.icon}</span>${esc(x.name)}<span class="grow"></span><a class="btn small" href="${x.url}" target="_blank">פתיחה ↗</a></h3>
       <div class="seg lvl">${LEVELS.map(([v, l]) => `<button type="button" data-v="${v}" class="${a === v ? 'on' : ''}">${l}</button>`).join('')}</div>
-      <div class="meta">${a === 'approved' ? `<span class="tag ok">${approved} מאושרים</span>${waiting ? `<span class="tag wait">${waiting} ממתינים</span>` : ''}` : `<span class="tag">${a === 'guest' ? 'פתוח לכולם' : 'כל מי שנרשם נכנס'}</span>`}
+      <div class="meta">${a === 'verified' ? `<span class="tag ok">${verified} מאומתים נכנסים</span>${waiting ? `<span class="tag wait">${waiting} מחכים לאימות</span>` : ''}` : `<span class="tag">${a === 'guest' ? 'פתוח לכולם, גם לאורחים' : 'כל מי שנרשם נכנס'}</span>`}
         ${x.id === 'quotes' ? `<span class="tag">🏆 ${S.scores.length} בטבלת השיאים</span><button class="btn small" data-goquotes>ניהול ציטוטים וטבלה</button>` : ''}</div>
       ${x.note ? `<p class="hint" style="margin:0">${x.note}</p>` : ''}
     </div>`;
@@ -744,7 +742,7 @@ $('#siteList').addEventListener('click', async e => {
   if (lv) {
     const v = lv.dataset.v;
     if (v === accessOf(id)) return;
-    if (v === 'approved' && !confirm(`מעכשיו רק מי שתאשר ייכנס ל${siteName(id)}. אפשר לאשר כבר עכשיו את כל המשתמשים הקיימים בלשונית המשתמשים. להמשיך?`)) return;
+    if (v === 'verified' && !confirm(`מעכשיו רק משתמשים מאומתים ייכנסו ל${siteName(id)}. משתמש לא מאומת יוכל לבקש אימות, והבקשה תופיע בלשונית המשתמשים. להמשיך?`)) return;
     if (S.demo) { ((S.site.pages ||= {})[id] ||= {}).access = v; renderSites(); return; }
     try { const { db, F } = S.fb; await F.setDoc(F.doc(db, 'config', 'site'), { pages: { [id]: { access: v } } }, { merge: true }); toast('נשמר ✓'); }
     catch (x) { toast('שגיאה: ' + (x.code || x.message)); }
@@ -778,7 +776,7 @@ function renderQuotes() {
     : `<div class="empty"><div class="big">💬</div><p>${all.length ? 'אין תוצאות' : 'עוד אין ציטוטים'}</p></div>`;
   // people / aliases
   const people = d.people || {};
-  $('#qPeople').innerHTML = [...new Set([...speakers, ...Object.keys(people)])].map(x => `<div class="prow"><b>${esc(x)}</b><input class="input" data-person="${esc(x)}" value="${esc((people[x] || []).join(', '))}" placeholder="שם פרטי, כינויים…"></div>`).join('');
+  $('#qPeople').innerHTML = [...new Set([...speakers, ...Object.keys(people)])].map(x => `<div class="prow"><b>${esc(x)}</b><input class="input" data-person="${esc(x)}" value="${esc((people[x] || []).join(', '))}" placeholder="כינויים, כתיבים נוספים…"></div>`).join('');
 }
 $('#qSearch').oninput = renderQuotes; $('#qWho').onchange = renderQuotes;
 $('#qAdd').onclick = () => editQuote(null);
@@ -801,11 +799,11 @@ function editQuote(x) {
     <div class="seg" id="qeMode" style="margin-bottom:12px"><button type="button" data-v="one" class="${dialog ? '' : 'on'}">משפט של אחד</button><button type="button" data-v="dlg" class="${dialog ? 'on' : ''}">שיחה</button></div>
     <div id="qeOne" class="${dialog ? 'hidden' : ''}">
       <div class="field"><label>הציטוט</label><textarea class="input" id="qeText" rows="3" maxlength="600">${esc(x?.text || '')}</textarea></div>
-      <div class="field"><label>מי אמר</label><input class="input" id="qeBy" list="qeNames" value="${esc(x?.by || '')}" placeholder="למשל: א. מימון"></div>
+      <div class="field"><label>מי אמר</label><input class="input" id="qeBy" list="qeNames" value="${esc(x?.by || '')}" placeholder="שם פרטי ומשפחה, למשל: אליה מימון"></div>
     </div>
     <div id="qeDlg" class="${dialog ? '' : 'hidden'}">
       <div class="field"><label>השיחה</label><textarea class="input" id="qeLines" rows="5" placeholder="שורה לכל משפט, בצורה &quot;שם: מה אמר&quot;">${esc(dialog ? x.lines.map(l => `${l.by}: ${l.text}`).join('\n') : '')}</textarea>
-      <div class="hint">למשל: <br>ר. פסו: מה השעה?<br>א. מימון: זמן ללמוד</div></div>
+      <div class="hint">למשל: <br>רועי פסו: מה השעה?<br>אליה מימון: זמן ללמוד</div></div>
     </div>
     <datalist id="qeNames">${speakers.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
     <div class="row"><div class="field grow"><label>תאריך</label><input class="input" type="date" id="qeDate" value="${esc(x?.date || israelNow().date)}"></div></div>
