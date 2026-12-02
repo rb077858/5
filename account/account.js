@@ -6,7 +6,7 @@
 // Verification is one status per user (users/{acct}.verified); a user asks for it (verifyRequest) and the admin decides.
 //
 // Usage in a page:
-//   import { account } from '../account/account.js?v=3';
+//   import { account } from '../account/account.js?v=4';
 //   const acc = account('quotes');            // the site id
 //   acc.mountChip(document.querySelector('#accountSlot'));
 //   acc.on(s => { if (s.allowed) show(); });  // s: { loading, user, acct, uid, access, allowed, pending, blocked }
@@ -285,8 +285,8 @@ export function account(site) {
       try {
         const { db, F } = await firebase(), cur = st.user;
         await Promise.all(Object.keys(cur.devices || {}).filter(id => id !== st.uid).map(id => F.deleteDoc(F.doc(db, 'devices', id)).catch(() => {})));
-        await F.deleteDoc(F.doc(db, 'scores', st.acct)).catch(() => {});
         const batch = F.writeBatch(db);
+        batch.delete(F.doc(db, 'scores', st.acct));   // the game row goes with the account (only allowed together)
         if (cur.phone) batch.delete(F.doc(db, 'phones', cur.phone));
         if (cur.nameKey) batch.delete(F.doc(db, 'names', cur.nameKey));
         batch.delete(F.doc(db, 'users', st.acct));

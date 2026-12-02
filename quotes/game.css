@@ -84,7 +84,7 @@
 .g-reveal.ok{background:rgba(47,211,154,.15);border:1px solid rgba(47,211,154,.4)}
 .g-reveal.no{background:rgba(255,94,98,.14);border:1px solid rgba(255,94,98,.4)}
 .g-reveal b{font-size:1.08rem}
-.g-next{margin-inline-start:auto;border:0;border-radius:14px;padding:11px 20px;font:inherit;font-weight:700;cursor:pointer;background:#FBF7EE;color:#16122B;animation:g-breathe2 1.6s .6s infinite}
+.g-next{border:0;border-radius:14px;padding:11px 20px;font:inherit;font-weight:700;cursor:pointer;background:#FBF7EE;color:#16122B;animation:g-breathe2 1.6s .6s infinite}
 @keyframes g-breathe2{50%{transform:scale(1.05)}}
 
 .g-float{position:fixed;z-index:60;transform:translate(-50%,-10px);font-family:var(--display);font-size:1.7rem;color:#FFE066;text-shadow:0 2px 12px rgba(0,0,0,.5);pointer-events:none;animation:g-floatup 1.2s forwards;white-space:nowrap}
@@ -122,3 +122,36 @@
 .btn.game::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(100%);animation:g-sweep 3s 1s infinite}
 @keyframes g-sweep{60%,100%{transform:translateX(-100%)}}
 @media (prefers-reduced-motion:reduce){.g-root *,.g-root *::before,.g-root *::after,.btn.game::after{animation:none!important;transition:none!important}}
+
+/* energy */
+.g-energy{display:inline-flex;align-items:center;gap:12px;margin:6px auto 10px;padding:10px 20px 10px 16px;border-radius:22px;background:rgba(255,224,102,.1);border:1px solid rgba(255,224,102,.35);text-align:right}
+.g-energy b{font-family:var(--display);font-weight:400;font-size:2.4rem;line-height:1;color:#FFE066;text-shadow:0 0 20px rgba(255,200,60,.6);font-variant-numeric:tabular-nums}
+.g-energy span{color:#C9C3E8;font-size:.95rem;margin-inline-start:4px}
+.g-bolt{font-size:2.2rem;animation:g-zapbob 1.8s ease-in-out infinite;filter:drop-shadow(0 0 12px rgba(255,214,0,.8))}
+.g-energy.empty{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.15)}
+.g-energy.empty b{color:#8E88B0;text-shadow:none}
+.g-energy.empty .g-bolt{filter:grayscale(1);opacity:.5;animation:none}
+@keyframes g-zapbob{50%{transform:translateY(-3px) rotate(8deg) scale(1.08)}}
+.g-cells{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;max-width:360px;margin:0 auto 14px}
+.g-cells i{width:20px;height:10px;border-radius:4px;background:rgba(255,255,255,.1);animation:g-up .35s var(--d) both}
+.g-cells i.on{background:linear-gradient(90deg,#FFE066,#FFB547);box-shadow:0 0 10px rgba(255,214,0,.55)}
+.g-badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
+.g-badges:empty{display:none}
+.g-badge{padding:6px 14px;border-radius:99px;font-weight:600;font-size:.92rem;background:linear-gradient(135deg,rgba(255,94,98,.3),rgba(255,181,71,.3));border:1px solid rgba(255,181,71,.5);animation:g-pop .6s cubic-bezier(.2,1.6,.4,1) both}
+.g-badge.gift{background:linear-gradient(135deg,rgba(138,92,255,.35),rgba(77,163,255,.3));border-color:rgba(160,130,255,.6)}
+.g-how{margin:18px auto 0;max-width:460px;text-align:right;background:rgba(255,255,255,.05);border-radius:18px;padding:2px 16px}
+.g-how summary{cursor:pointer;padding:11px 0;font-weight:600;color:#FFE066}
+.g-how ul{margin:0 0 12px;padding-inline-start:18px;color:#D9D4F5;line-height:1.7;font-size:.95rem}
+.g-sub{color:#C9C3E8;margin:0 0 14px}
+.g-clock{font-variant-numeric:tabular-nums;color:#FFE066;font-size:1.15em}
+.g-en.drain{animation:g-drain .5s}
+.g-en.charge{animation:g-charge .9s;background:rgba(255,224,102,.25);border-color:#FFE066}
+@keyframes g-drain{30%{transform:scale(.85);opacity:.6}}
+@keyframes g-charge{0%{transform:scale(.85)}40%{transform:scale(1.35) rotate(-6deg);box-shadow:0 0 30px rgba(255,214,0,.9)}100%{transform:none}}
+.g-zap{position:fixed;inset:0;pointer-events:none;z-index:65;background:radial-gradient(circle at 20% 8%,rgba(255,236,120,.55),transparent 60%);animation:g-zapf .7s forwards}
+@keyframes g-zapf{0%{opacity:0}15%{opacity:1}30%{opacity:.3}45%{opacity:.9}100%{opacity:0}}
+.g-rbtns{margin-inline-start:auto;display:flex;gap:8px}
+.g-stop{border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;border-radius:14px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer}
+.g-tabs{display:flex;gap:6px;justify-content:center;margin:0 0 12px}
+.g-tabs button{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#D9D4F5;border-radius:99px;padding:7px 16px;font:inherit;font-weight:600;cursor:pointer}
+.g-tabs button.on{background:#FBF7EE;color:#16122B;border-color:transparent}

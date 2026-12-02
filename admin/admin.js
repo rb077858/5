@@ -33,6 +33,7 @@ const S = {
   status: null,
   site: {},            // config/site: who may enter each site
   scores: [],
+  game: {},            // config/game: daily energy and gifts
 };
 
 // The sites of the repo that have an access setting.
@@ -94,8 +95,9 @@ async function enter(user) {
     S.users = demoUsers();
     S.site = { pages: { quotes: { access: 'verified' }, luz: { access: 'guest' }, milim: { access: 'guest' } } };
     S.quotes = { people: { 'איתי כהן': ['כהנוביץ'] }, quotes: [{ id: 'q0001', date: '2026-10-26', by: 'איתי כהן', text: 'ציטוט לדוגמה' }, { id: 'q0002', date: '2026-11-02', lines: [{ by: 'איתי כהן', text: 'מה?' }, { by: 'יוסי לוי', text: 'כלום' }] }] };
-    S.scores = [{ id: 'demo1', name: 'איתי כ.', best: 1830, games: 4, correct: 31, answered: 40, streak: 7 }, { id: 'demo2', name: 'נועם א.', best: 1210, games: 2, correct: 14, answered: 20, streak: 4 }];
-    renderQuotes(); renderBoard();
+    { const T = gameToday(); S.scores = [{ id: 'demo1', name: 'איתי כ.', total: 5830, day: T, dayPts: 1240, used: 8, earned: 2, correct: 31, answered: 40, best: 7, days: 3 }, { id: 'demo2', name: 'נועם א.', total: 2210, day: T - 1, dayPts: 900, used: 10, earned: 0, correct: 14, answered: 20, best: 4, days: 1 }]; }
+    S.game = { daily: 10 };
+    renderQuotes(); renderBoard(); renderGameCfg();
     renderUsers();
   } else {
     const { db, F } = S.fb;
@@ -110,6 +112,7 @@ async function enter(user) {
     F.onSnapshot(F.collection(db, 'users'), s => { S.users = s.docs.map(d => ({ id: d.id, ...d.data() })); renderUsers(); renderAudHint(); renderSites(); });
     F.onSnapshot(F.doc(db, 'config', 'site'), s => { S.site = s.exists() ? s.data() : {}; renderUsers(); renderSites(); });
     F.onSnapshot(F.collection(db, 'scores'), s => { S.scores = s.docs.map(d => ({ id: d.id, ...d.data() })); renderSites(); renderBoard(); }, () => {});
+    F.onSnapshot(F.doc(db, 'config', 'game'), s => { S.game = s.data() || {}; renderGameCfg(); renderBoard(); }, () => {});
     F.onSnapshot(F.doc(db, 'content', 'quotes'), s => { S.quotes = s.exists() ? s.data() : { quotes: [], people: {} }; renderQuotes(); }, () => {});
     F.onSnapshot(F.query(F.collection(db, 'messages'), F.orderBy('createdAt', 'desc'), F.limit(100)), s => { S.messages = s.docs.map(d => ({ id: d.id, ...d.data() })); renderMessages(); });
     F.onSnapshot(F.doc(db, 'sent', 'status'), s => { S.status = s.exists() ? s.data() : null; renderStatus(); }, () => renderStatus());
@@ -837,32 +840,74 @@ function nextQuoteId() {
   return 'q' + String(n).padStart(4, '0');
 }
 
+// the game's day number (Israel calendar), as in quotes/game.js and the rules
+const gameToday = () => { const [y, m, d] = israelNow().date.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
+const dayBonusFor = days => days >= 5 ? 3 : days >= 3 ? 2 : days >= 2 ? 1 : 0;
+function energyLeft(x) {
+  const T = gameToday(), g = S.game || {};
+  const max = (g.daily ?? 10) + (g.giftDay === T ? g.gift || 0 : 0);
+  return x.day === T ? Math.max(0, max + (x.earned || 0) - (x.used || 0)) : max + dayBonusFor(x.day === T - 1 ? (x.days || 0) + 1 : 1);
+}
+function renderGameCfg() {
+  const g = S.game || {}, T = gameToday();
+  if (document.activeElement !== $('#gDaily')) $('#gDaily').value = g.daily ?? 10;
+  $('#gGiftNow').textContent = g.giftDay === T && g.gift ? `היום כבר חולקו ${g.gift}⚡ לכולם` : '';
+}
+async function saveGame(patch, msg) {
+  if (S.demo) { S.game = { ...S.game, ...patch }; renderGameCfg(); renderBoard(); toast('מצב תצוגה: לא נשמר'); return; }
+  const { db, F } = S.fb;
+  try { await F.setDoc(F.doc(db, 'config', 'game'), patch, { merge: true }); toast(msg); }
+  catch (x) { toast('שגיאה: ' + (x.code || x.message)); }
+}
+$('#gDailySave').onclick = () => {
+  const v = Math.round(+$('#gDaily').value);
+  if (!(v >= 1 && v <= 100)) return toast('בין 1 ל־100');
+  saveGame({ daily: v }, `מעכשיו ${v}⚡ כל יום ✓`);
+};
+$('#gGift').onclick = () => {
+  const n = Math.round(+$('#gGiftN').value), T = gameToday(), g = S.game || {};
+  if (!(n >= 1 && n <= 50)) return toast('בין 1 ל־50');
+  if (!confirm(`לתת לכל השחקנים עוד ${n}⚡ להיום?`)) return;
+  saveGame({ giftDay: T, gift: (g.giftDay === T ? g.gift || 0 : 0) + n }, `כולם קיבלו ${n}⚡ 🎁`);
+};
 function renderBoard() {
   const el = $('#lbList'); if (!el) return;
-  const rows = [...S.scores].sort((a, b) => (b.best || 0) - (a.best || 0));
+  const T = gameToday();
+  const rows = [...S.scores].sort((a, b) => (b.total || 0) - (a.total || 0));
   el.innerHTML = rows.length ? rows.map((x, i) => `<div class="lbrow" data-sc="${esc(x.id)}">
       <b>${['🥇', '🥈', '🥉'][i] || i + 1}</b>
-      <div><b>${esc(x.name)}</b><div class="hint">${x.games || 0} משחקים · ${x.answered ? Math.round((x.correct || 0) / x.answered * 100) : 0}% נכונות · רצף שיא ${x.streak || 0}</div></div>
-      <input class="input" type="number" min="0" max="100000" step="1" value="${x.best || 0}" aria-label="ניקוד">
-      <div class="ops"><button class="btn small" data-lb="save">שמירה</button><button class="btn small danger" data-lb="del">מחיקה</button></div></div>`).join('')
+      <div><b>${esc(x.name)}</b><div class="hint">היום ${x.day === T ? (x.dayPts || 0).toLocaleString('he') : 0} · ⚡${energyLeft(x)} נשארו · ${x.answered || 0} שאלות · ${x.answered ? Math.round((x.correct || 0) / x.answered * 100) : 0}% נכונות · רצף שיא ${x.best || 0}${x.days > 1 ? ` · ${x.days} ימים ברצף` : ''}</div></div>
+      <input class="input" type="number" min="0" max="10000000" step="1" value="${x.total || 0}" aria-label="סך הנקודות">
+      <div class="ops"><button class="btn small" data-lb="save">שמירה</button><button class="btn small" data-lb="zap" title="עוד 3 אנרגיות להיום">+3⚡</button><button class="btn small danger" data-lb="del">מחיקה</button></div></div>`).join('')
     : '<p class="hint">עוד אף אחד לא שיחק.</p>';
   $('#lbReset').disabled = !rows.length;
 }
 $('#lbList').addEventListener('click', async e => {
   const b = e.target.closest('[data-lb]'); if (!b) return;
-  const row = b.closest('[data-sc]'), id = row.dataset.sc, x = S.scores.find(y => y.id === id);
-  if (S.demo) { if (b.dataset.lb === 'del') S.scores = S.scores.filter(y => y !== x); else x.best = +row.querySelector('input').value; renderBoard(); toast('מצב תצוגה: לא נשמר'); return; }
+  const row = b.closest('[data-sc]'), id = row.dataset.sc, x = S.scores.find(y => y.id === id), op = b.dataset.lb;
+  const T = gameToday();
+  // +3⚡ today: on a row from an earlier day, first open today for them (their day bonus included)
+  const zap = x.day === T ? { earned: (x.earned || 0) + 3 }
+    : (() => { const days = x.day === T - 1 ? (x.days || 0) + 1 : 1; return { day: T, used: 0, dayPts: 0, days, earned: dayBonusFor(days) + 3 }; })();
+  if (S.demo) {
+    if (op === 'del') S.scores = S.scores.filter(y => y !== x); else if (op === 'zap') Object.assign(x, zap); else x.total = +row.querySelector('input').value;
+    renderBoard(); toast('מצב תצוגה: לא נשמר'); return;
+  }
   const { db, F } = S.fb;
   try {
-    if (b.dataset.lb === 'save') { const v = Math.max(0, Math.min(100000, Math.round(+row.querySelector('input').value || 0))); await F.updateDoc(F.doc(db, 'scores', id), { best: v }); toast(`הניקוד של ${x.name} עודכן ל־${v}`); }
-    if (b.dataset.lb === 'del' && confirm(`למחוק את ${x.name} מטבלת השיאים?`)) { await F.deleteDoc(F.doc(db, 'scores', id)); toast('נמחק מהטבלה'); }
+    if (op === 'save') {
+      const v = Math.max(0, Math.min(10000000, Math.round(+row.querySelector('input').value || 0)));
+      await F.updateDoc(F.doc(db, 'scores', id), { total: v }); toast(`הניקוד של ${x.name} עודכן ל־${v.toLocaleString('he')}`);
+    }
+    if (op === 'zap') { await F.updateDoc(F.doc(db, 'scores', id), zap); toast(`${x.name} קיבל עוד 3⚡ להיום`); }
+    if (op === 'del' && confirm(`למחוק את ${x.name} מטבלת השיאים? (גם הנקודות וגם האנרגיה של היום מתאפסות)`)) { await F.deleteDoc(F.doc(db, 'scores', id)); toast('נמחק מהטבלה'); }
   } catch (x2) { toast('שגיאה: ' + (x2.code || x2.message)); }
 });
 $('#lbReset').onclick = async () => {
-  if (!confirm('למחוק את כל טבלת השיאים של משחק הציטוטים?')) return;
-  if (S.demo) { S.scores = []; renderBoard(); return; }
+  if (!confirm('לאפס את הנקודות של כל השחקנים? (האנרגיה של היום נשארת)')) return;
+  if (S.demo) { S.scores.forEach(x => { x.total = 0; x.dayPts = 0; }); renderBoard(); return; }
   const { db, F } = S.fb;
-  await Promise.all(S.scores.map(x => F.deleteDoc(F.doc(db, 'scores', x.id)))).then(() => toast('הטבלה אופסה'), x => toast('שגיאה: ' + (x.code || x.message)));
+  await Promise.all(S.scores.map(x => F.updateDoc(F.doc(db, 'scores', x.id), { total: 0, dayPts: 0 }))).then(() => toast('הנקודות אופסו'), x => toast('שגיאה: ' + (x.code || x.message)));
 };
 
 // ================= messages =================
