@@ -76,6 +76,14 @@ export function profileOf(user, schedule) {
 }
 
 // ---------- schedule ----------
+// schedule-default.json carries a revision number. When the file in the repo is newer than the
+// schedule saved in Firebase, the file wins (keeping the date changes made in the admin page),
+// so a schedule update pushed to GitHub reaches everyone without a manual step.
+export function newestSchedule(remote, def) {
+  if (!remote) return def;
+  if (!def || (def.rev || 0) <= (remote.rev || 0)) return remote;
+  return { ...def, templates: { ...(remote.templates || {}), ...(def.templates || {}) }, dates: { ...(remote.dates || {}), ...(def.dates || {}) } };
+}
 // The day's raw item list for a date: a date override, a template, or the weekday plan.
 export function dayPlan(schedule, date) {
   const o = schedule.dates?.[date];
