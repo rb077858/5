@@ -27,6 +27,8 @@ service cloud.firestore {
     function phoneOwner(p) { return getAfter(/databases/$(database)/documents/phones/$(p)).data.account; }
     function nameOwner(k) { return getAfter(/databases/$(database)/documents/names/$(k)).data.account; }
     // a phone/name index entry may be taken by an account created in this same write, or by the caller's own account
+    // an index entry or device left behind by a student who no longer exists may be cleared by anyone
+    function orphan(a) { return !exists(/databases/$(database)/documents/users/$(a)); }
     function newAccountOrMine(a) {
       return (!exists(/databases/$(database)/documents/users/$(a)) && existsAfter(/databases/$(database)/documents/users/$(a))) || isMine(a);
     }
@@ -61,7 +63,8 @@ service cloud.firestore {
         && validPhone(request.resource.data.phone)
         && phoneOwner(request.resource.data.phone) == request.resource.data.account;
       allow update: if isAdmin();
-      allow delete: if isAdmin() || (signedIn() && request.auth.uid == d) || isMine(resource.data.account);
+      allow delete: if isAdmin() || (signedIn() && (request.auth.uid == d || resource == null || orphan(resource.data.account)))
+        || isMine(resource.data.account);
     }
 
     // אינדקסים: מספר טלפון אחד ושם מלא אחד לכל תלמיד.
@@ -72,7 +75,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['account'])
         && newAccountOrMine(request.resource.data.account));
       allow update: if isAdmin();
-      allow delete: if isAdmin() || isMine(resource.data.account);
+      allow delete: if isAdmin() || isMine(resource.data.account) || (signedIn() && orphan(resource.data.account));
     }
     match /names/{k} {
       allow get: if signedIn();
@@ -81,7 +84,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['account'])
         && newAccountOrMine(request.resource.data.account));
       allow update: if isAdmin();
-      allow delete: if isAdmin() || isMine(resource.data.account);
+      allow delete: if isAdmin() || isMine(resource.data.account) || (signedIn() && orphan(resource.data.account));
     }
 
     // הודעות מהמנהל: לכולם או לתלמידים מסוימים.
