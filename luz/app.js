@@ -1,5 +1,5 @@
 import { KINDS, KIND_KEYS, WEEKDAYS, WEEKDAY_LETTERS, DEFAULT_PREFS, normPrefs, israelNow, addDays, weekdayOf, toMin, showTime,
-  groupFor, newestSchedule, profileOf, personalDay, normPhone, nameKey, showPhone } from './core.js?v=11';
+  groupFor, newestSchedule, profileOf, personalDay, normPhone, nameKey, showPhone } from './core.js?v=12';
 import { configured, firebase, pushToken, askPermission, registerWorker, onForegroundPush } from './firebase.js?v=11';
 
 const $ = s => document.querySelector(s);

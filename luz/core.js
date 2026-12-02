@@ -164,7 +164,7 @@ export const uid = () => Math.random().toString(36).slice(2, 10);
 // Phone numbers are kept as 05XXXXXXXX; +972 / spaces / dashes are accepted when typing.
 export function normPhone(v) {
   let d = String(v || '').replace(/\D/g, '');
-  if (d.startsWith('972')) d = '0' + d.slice(3);
+  if (d.startsWith('972')) d = '0' + d.slice(3).replace(/^0/, '');   // +972 53… and the common +972 053…
   if (d.length === 9 && d[0] === '5') d = '0' + d;
   return /^05\d{8}$/.test(d) ? d : null;
 }
