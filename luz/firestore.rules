@@ -9,7 +9,8 @@ service cloud.firestore {
     }
     function validName(s) { return s is string && s.size() > 0 && s.size() <= 40; }
     function validProfile(d) {
-      return validName(d.firstName) && validName(d.lastName) && (d.units == 4 || d.units == 5);
+      return validName(d.firstName) && validName(d.lastName) && (d.units == 4 || d.units == 5)
+        && (!('math' in d) || d.math == 4 || d.math == 5);
     }
 
     // מערכת השעות: כולם קוראים, רק המנהל כותב.
@@ -28,7 +29,7 @@ service cloud.firestore {
         && resource.data.get('blocked', false) != true
         && validProfile(request.resource.data)
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['firstName', 'lastName', 'units', 'group', 'prefs', 'tokens', 'notif', 'ua', 'lastSeen']));
+             .hasOnly(['firstName', 'lastName', 'units', 'math', 'group', 'prefs', 'tokens', 'notif', 'ua', 'lastSeen']));
       allow delete: if isAdmin() || (request.auth != null && request.auth.uid == uid);
     }
 

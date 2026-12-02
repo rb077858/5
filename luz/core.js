@@ -63,11 +63,16 @@ export function groupFor(lastName, letters = 'אבגדהוזחטיכל') {
   const c = String(lastName || '').trim().replace(/^[^א-ת]+/, '').charAt(0);
   return c && letters.includes(c) ? 1 : 2;
 }
-// profile = { group: 1|2, units: 4|5 } (either may be missing → show both options)
+// profile = { group: 1|2, units: 4|5 (English), math: 4|5 } (any may be missing → show all options)
+export const SPLITS = {
+  group: { keys: ['1', '2'], label: k => `קבוצה ${k}` },
+  units: { keys: ['4', '5'], label: k => `${k} יח״ל אנגלית` },
+  math: { keys: ['4', '5'], label: k => `${k} יח״ל מתמטיקה` },
+};
 export function profileOf(user, schedule) {
   if (!user) return null;
   const group = user.groupOverride || groupFor(user.lastName, schedule?.groupRule?.letters);
-  return { group, units: user.units };
+  return { group, units: user.units, math: user.math };
 }
 
 // ---------- schedule ----------
@@ -87,10 +92,10 @@ export function dayPlan(schedule, date) {
 // Pick the variant that fits this student. With no profile, keep both and describe them.
 export function resolveItem(it, profile) {
   if (!it.split || !it.variants) return { ...it };
-  const key = it.split === 'group' ? profile?.group : profile?.units;
+  const key = profile?.[it.split];
   const v = key != null ? it.variants[String(key)] : null;
   if (v) return { ...it, title: v.title || it.title, teacher: v.teacher || '', note: v.note || it.note, variantKey: String(key) };
-  const label = it.split === 'group' ? (k => `קבוצה ${k}`) : (k => `${k} יח״ל`);
+  const label = SPLITS[it.split]?.label || (k => k);
   const lines = Object.entries(it.variants).map(([k, x]) => `${label(k)}: ${x.title && !x.title.startsWith(it.title) ? x.title + ' – ' : ''}${x.teacher || ''}${x.note ? ` (${x.note})` : ''}`);
   return { ...it, teacher: lines.join(' · '), lines, mixed: true };
 }

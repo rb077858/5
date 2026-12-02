@@ -83,7 +83,7 @@
           <input class="input grow" id="userSearch" placeholder="חיפוש לפי שם…" style="min-width:160px">
           <select class="input" id="userFilter" style="width:auto">
             <option value="all">כולם</option><option value="active">התראות פעילות</option><option value="nopush">בלי התראות</option><option value="blocked">חסומים</option>
-            <option value="g1">קבוצה 1</option><option value="g2">קבוצה 2</option><option value="u4">4 יח״ל</option><option value="u5">5 יח״ל</option>
+            <option value="g1">קבוצה 1</option><option value="g2">קבוצה 2</option><option value="u4">אנגלית 4</option><option value="u5">אנגלית 5</option><option value="m4">מתמטיקה 4</option><option value="m5">מתמטיקה 5</option><option value="m0">לא בחרו מתמטיקה</option>
           </select>
         </div>
         <div class="row wrapline" style="margin-top:10px">
@@ -102,7 +102,7 @@
         <div class="field"><label for="mTitle">כותרת</label><input class="input" id="mTitle" maxlength="80" placeholder="למשל: השיעור באנגלית בוטל"></div>
         <div class="field"><label for="mBody">תוכן (לא חובה)</label><textarea class="input" id="mBody" rows="3" maxlength="500"></textarea></div>
         <div class="field"><label>למי</label>
-          <div class="pills" id="mAud"><button data-v="all" class="on">כל התלמידים</button><button data-v="g1">קבוצה 1</button><button data-v="g2">קבוצה 2</button><button data-v="u4">4 יח״ל</button><button data-v="u5">5 יח״ל</button><button data-v="some">נבחרים</button></div>
+          <div class="pills" id="mAud"><button data-v="all" class="on">כל התלמידים</button><button data-v="g1">קבוצה 1</button><button data-v="g2">קבוצה 2</button><button data-v="u4">אנגלית 4</button><button data-v="u5">אנגלית 5</button><button data-v="m4">מתמטיקה 4</button><button data-v="m5">מתמטיקה 5</button><button data-v="some">נבחרים</button></div>
           <div class="hint" id="mAudHint"></div>
         </div>
         <label class="row" style="margin:10px 0"><input type="checkbox" id="mPush" checked> לשלוח גם כהתראה לטלפון (ולא רק בתיבת ההודעות באתר)</label>
@@ -158,7 +158,7 @@
     <div class="field"><label for="iTeacher">מורה / אחראי</label><input class="input" id="iTeacher" maxlength="80"></div>
     <div class="field"><label for="iNote">הערה (לא חובה)</label><input class="input" id="iNote" maxlength="80"></div>
     <div class="field"><label>פיצול</label>
-      <div class="seg" id="iSplit"><button type="button" data-v="">בלי</button><button type="button" data-v="group">לפי קבוצה</button><button type="button" data-v="units">לפי יח״ל אנגלית</button></div>
+      <div class="seg" id="iSplit"><button type="button" data-v="">בלי</button><button type="button" data-v="group">לפי קבוצה</button><button type="button" data-v="units">לפי יח״ל אנגלית</button><button type="button" data-v="math">לפי יח״ל מתמטיקה</button></div>
     </div>
     <div id="iVariants"></div>
     <p class="err" id="iErr"></p>

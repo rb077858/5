@@ -72,7 +72,7 @@
 <div class="sheet-bg" id="regSheet"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="regH">
   <button class="btn icon x" data-close aria-label="סגירה">✕</button>
   <h2 id="regH">הרשמה להתראות</h2>
-  <p class="hint">צריך למלא את כל הפרטים. לפי שם המשפחה ומספר היחידות נדע איזה שיעור שלך.</p>
+  <p class="hint">צריך למלא את כל הפרטים. לפי שם המשפחה ומספר היחידות באנגלית ובמתמטיקה נדע איזה שיעור שלך.</p>
   <form id="regForm" autocomplete="on">
     <div class="row" style="gap:10px">
       <div class="field grow"><label for="fn">שם פרטי</label><input class="input" id="fn" name="given-name" autocomplete="given-name" required maxlength="40"></div>
@@ -80,6 +80,9 @@
     </div>
     <div class="field"><label>יחידות באנגלית</label>
       <div class="seg" id="unitsSeg"><button type="button" data-v="4">4 יח״ל</button><button type="button" data-v="5">5 יח״ל</button></div>
+    </div>
+    <div class="field"><label>יחידות במתמטיקה</label>
+      <div class="seg" id="mathSeg"><button type="button" data-v="4">4 יח״ל</button><button type="button" data-v="5">5 יח״ל</button></div>
     </div>
     <p class="hint" id="groupHint"></p>
     <p class="hint" id="iosHint"></p>
