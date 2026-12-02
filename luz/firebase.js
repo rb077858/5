@@ -6,21 +6,10 @@ export const config = self.LUZ_FIREBASE_CONFIG;
 export const vapidKey = self.LUZ_VAPID_KEY;
 export const configured = !!(config && config.apiKey && config.projectId);
 
-// The admin page runs its own Firebase app so its Google sign-in never replaces a student's
-// anonymous sign-in on the same browser (both pages share one origin, and so one auth store).
-let fb = null;
-export async function firebase(name) {
-  if (!configured) return null;
-  if (fb) return fb;
-  const [appM, authM, fsM] = await Promise.all([
-    import(`${CDN}/firebase-app.js`),
-    import(`${CDN}/firebase-auth.js`),
-    import(`${CDN}/firebase-firestore.js`),
-  ]);
-  const app = name ? appM.initializeApp(config, name) : appM.initializeApp(config);
-  fb = { app, auth: authM.getAuth(app), db: fsM.getFirestore(app), A: authM, F: fsM };
-  return fb;
-}
+// One Firebase connection for every page of the site (see ../account/fb.js). The admin page asks
+// for its own named app so its Google sign-in never replaces a student's sign-in on the same browser.
+import { firebase as shared } from '../account/fb.js?v=1';
+export async function firebase(name) { return configured ? shared(name) : null; }
 
 // Ask for notification permission. Must be called synchronously inside the tap/click handler,
 // before any await: Safari (iPhone) and Firefox silently ignore the request otherwise.

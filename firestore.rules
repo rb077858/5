@@ -1,5 +1,5 @@
 rules_version = '2';
-// כללי אבטחה ל-Firestore. מעתיקים את כל הקובץ ל-Firebase Console → Firestore Database → Rules → Publish.
+// כללי אבטחה ל-Firestore לכל המאגר (פרויקט luz-class). מפרסמים: Firebase Console → Firestore Database → Rules → Publish.
 service cloud.firestore {
   match /databases/{database}/documents {
     function isAdmin() {
@@ -8,32 +8,43 @@ service cloud.firestore {
         && request.auth.token.email_verified == true;
     }
     function validName(s) { return s is string && s.size() > 0 && s.size() <= 40; }
+    // the account (name + phone) is shared by every site; the luz fields are optional
     function validProfile(d) {
-      return validName(d.firstName) && validName(d.lastName) && (d.units == 4 || d.units == 5)
+      return validName(d.firstName) && validName(d.lastName)
+        && (!('units' in d) || d.units == 4 || d.units == 5)
         && (!('math' in d) || d.math == 4 || d.math == 5);
     }
 
-    // מערכת השעות: כולם קוראים, רק המנהל כותב.
+    // הגדרות האתר (מי רשאי להיכנס לכל דף) ומערכת השעות: כולם קוראים, רק המנהל כותב.
     match /config/{doc} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    // כל מכשיר מתחבר בחשבון אנונימי משלו. devices/{uid} אומר לאיזה תלמיד (users/{account}) הוא שייך.
+    // כל מכשיר מתחבר בחשבון אנונימי משלו. devices/{uid} אומר לאיזה משתמש (users/{account}) הוא שייך.
     function signedIn() { return request.auth != null; }
     function devicePath() { return /databases/$(database)/documents/devices/$(request.auth.uid); }
-    function isMine(a) { return signedIn() && exists(devicePath()) && get(devicePath()).data.account == a; }
+    function linked() { return signedIn() && exists(devicePath()); }
+    function myAcct() { return get(devicePath()).data.account; }
+    function isMine(a) { return linked() && myAcct() == a; }
+    function userPath(a) { return /databases/$(database)/documents/users/$(a); }
     function validPhone(p) { return p is string && p.matches('05[0-9]{8}'); }
     function phoneOwner(p) { return getAfter(/databases/$(database)/documents/phones/$(p)).data.account; }
     function nameOwner(k) { return getAfter(/databases/$(database)/documents/names/$(k)).data.account; }
-    // a phone/name index entry may be taken by an account created in this same write, or by the caller's own account
-    // an index entry or device left behind by a student who no longer exists may be cleared by anyone
-    function orphan(a) { return !exists(/databases/$(database)/documents/users/$(a)); }
-    function newAccountOrMine(a) {
-      return (!exists(/databases/$(database)/documents/users/$(a)) && existsAfter(/databases/$(database)/documents/users/$(a))) || isMine(a);
+    function orphan(a) { return !exists(userPath(a)); }
+    function newAccountOrMine(a) { return (!exists(userPath(a)) && existsAfter(userPath(a))) || isMine(a); }
+
+    // הרשאה לכל אתר: guest = כולם, registered = כל משתמש רשום, approved = רק מי שהמנהל אישר לאתר הזה.
+    function access(site) {
+      return get(/databases/$(database)/documents/config/site).data.get('pages', {}).get(site, {}).get('access', 'guest');
+    }
+    function me() { return get(userPath(myAcct())).data; }
+    function registered() { return linked() && exists(userPath(myAcct())) && me().get('blocked', false) != true; }
+    function approvedFor(site) { return registered() && me().get('approved', {}).get(site, false) == true; }
+    function canView(site) {
+      return isAdmin() || access(site) == 'guest' || (access(site) == 'registered' && registered()) || approvedFor(site);
     }
 
-    // תלמידים: כל אחד רואה ועורך רק את עצמו (מכל המכשירים שלו), ולא יכול לבטל חסימה.
     match /users/{a} {
       allow read: if isAdmin() || isMine(a);
       allow create: if signedIn()
@@ -41,12 +52,13 @@ service cloud.firestore {
         && validProfile(request.resource.data)
         && validPhone(request.resource.data.phone) && phoneOwner(request.resource.data.phone) == a
         && nameOwner(request.resource.data.nameKey) == a
-        && !('blocked' in request.resource.data) && !('groupOverride' in request.resource.data);
+        && !('blocked' in request.resource.data) && !('groupOverride' in request.resource.data) && !('approved' in request.resource.data);
+      // a student edits only their own details; approval and blocking are the admin's
       allow update: if isAdmin() || (isMine(a)
         && resource.data.get('blocked', false) != true
         && validProfile(request.resource.data)
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['firstName', 'lastName', 'units', 'math', 'group', 'prefs', 'tokens', 'notif', 'ua', 'lastSeen', 'phone', 'nameKey', 'devices'])
+             .hasOnly(['firstName', 'lastName', 'units', 'math', 'group', 'prefs', 'tokens', 'notif', 'ua', 'lastSeen', 'phone', 'nameKey', 'devices', 'requests'])
         && (request.resource.data.get('phone', '') == resource.data.get('phone', '')
             || (validPhone(request.resource.data.phone) && phoneOwner(request.resource.data.phone) == a))
         && (request.resource.data.get('nameKey', '') == resource.data.get('nameKey', '')
@@ -54,7 +66,7 @@ service cloud.firestore {
       allow delete: if isAdmin() || isMine(a);
     }
 
-    // מכשירים: מכשיר נכנס לחשבון לפי מספר הטלפון בלבד (בלי סיסמה, כך ביקש המנהל).
+    // מכשירים: נכנסים לחשבון לפי מספר הטלפון בלבד (בלי סיסמה, כך ביקש המנהל).
     match /devices/{d} {
       allow get: if isAdmin() || (signedIn() && request.auth.uid == d) || isMine(resource.data.account);
       allow list: if isAdmin();
@@ -67,7 +79,7 @@ service cloud.firestore {
         || isMine(resource.data.account);
     }
 
-    // אינדקסים: מספר טלפון אחד ושם מלא אחד לכל תלמיד.
+    // אינדקסים: מספר טלפון אחד ושם מלא אחד לכל משתמש.
     match /phones/{p} {
       allow get: if signedIn();
       allow list: if isAdmin();
@@ -87,11 +99,26 @@ service cloud.firestore {
       allow delete: if isAdmin() || isMine(resource.data.account) || (signedIn() && orphan(resource.data.account));
     }
 
-    // הודעות מהמנהל: לכולם או לתלמידים מסוימים.
+    // תוכן של אתר (למשל הציטוטים): רק מי שרשאי לצפות באתר.
+    match /content/{site} {
+      allow read: if canView(site);
+      allow write: if isAdmin();
+    }
+
+    // טבלת השיאים של משחק הציטוטים: כל אחד כותב רק את השורה שלו.
+    match /scores/{a} {
+      allow read: if canView('quotes');
+      allow create, update: if isMine(a) && canView('quotes')
+        && request.resource.data.keys().hasOnly(['name', 'best', 'games', 'correct', 'answered', 'streak', 'at'])
+        && request.resource.data.best is int && request.resource.data.best >= 0 && request.resource.data.best <= 100000
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60;
+      allow delete: if isAdmin() || isMine(a);
+    }
+
+    // הודעות מהמנהל בלוז: לכולם או למשתמשים מסוימים.
     match /messages/{id} {
-      allow read: if isAdmin() || (signedIn()
-        && (resource.data.audience == 'all'
-            || (exists(devicePath()) && get(devicePath()).data.account in resource.data.uids)));
+      allow read: if isAdmin() || (registered() && canView('luz')
+        && (resource.data.audience == 'all' || myAcct() in resource.data.uids));
       allow write: if isAdmin();
     }
 

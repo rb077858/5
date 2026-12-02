@@ -120,7 +120,13 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
 .toast.show{transform:translate(-50%,0)}
 footer{text-align:center;color:var(--muted);font-size:.82rem;padding:0 16px 40px}
 @media (max-width:520px){.search kbd{display:none}.stats{gap:20px}.grid{columns:1}}
+.topr{display:flex;align-items:center;gap:8px}
+.topr .acc-chip{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:var(--hero-ink)}
+.game-cta{margin-top:26px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.game-cta .btn.game{font-size:1.05rem;padding:13px 22px}
+.game-cta small{color:var(--hero-muted)}
 </style>
+<link rel="stylesheet" href="game.css?v=1">
 </head>
 <body>
 <header class="hero">
@@ -133,9 +139,10 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:0 16px 40px
         <p class="sub">כל מה שנאמר ולא יישכח.</p>
         </div>
       </div>
+      <div class="topr"><span id="accSlot"></span>
       <button class="theme" id="theme" aria-label="מצב כהה או בהיר" title="מצב כהה/בהיר">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-      </button>
+      </button></div>
     </div>
     <section class="spot" id="spot" hidden>
       <div class="spot-label">ציטוט אקראי</div>
@@ -149,6 +156,7 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:0 16px 40px
         <button class="btn ghost" id="spotGo">לציטוט ברשימה</button>
       </div>
     </section>
+    <div class="game-cta" id="gameCta" hidden><button class="btn game" id="playGame">🎭 משחק: מי אמר?</button><small>זיהוי ציטוטים, נגד השעון, עם טבלת שיאים</small></div>
     <div class="stats" id="stats"></div>
   </div>
 </header>
@@ -180,7 +188,12 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:0 16px 40px
 <footer id="foot"></footer>
 <div class="toast" id="toast" role="status"></div>
 
-<script>
+<script type="module">
+import { account } from "../account/account.js?v=1";
+import { setupGame } from "./game.js?v=1";
+const acc = account("quotes");
+acc.mountChip(document.querySelector("#accSlot"));
+acc.gate();
 const $ = s => document.querySelector(s);
 const PALETTE = ["#D9480F","#7048E8","#0C8599","#E64980","#2F9E44","#1971C2","#F08C00","#AE3EC9","#C92A2A","#5C940D","#3B5BDB","#0B7285"];
 const MONTHS = ["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
@@ -326,15 +339,18 @@ function goTo(id){
 function shuffleOrder(){ order = ALL.map(q=>q.id); for(let i=order.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [order[i],order[j]]=[order[j],order[i]]; } }
 
 async function init(){
+  // the quotes live on the server, readable only by whoever the admin lets into this site
   let data = {quotes:[]};
-  try{ data = await (await fetch("quotes.json",{cache:"no-cache"})).json(); }catch(e){}
+  try{ const {db,F} = await acc.fb(); const d = await F.getDoc(F.doc(db,"content","quotes")); if(d.exists()) data = d.data(); }catch(e){ console.warn(e); }
   ALL = data.quotes || []; PEOPLE = data.people || {};
   shuffleOrder();
   const counts = chips(); stats(counts||new Map());
   $("#spot").hidden = !ALL.length; spot();
   if(data.updated) $("#foot").textContent = "עודכן לאחרונה: " + fmtDate(data.updated);
   render();
-  if(location.hash){ const id=decodeURIComponent(location.hash.slice(1)); if(!document.getElementById(id)){ $("#q").value=""; who.clear(); render(); } requestAnimationFrame(()=>goTo(id)); }
+  const game = setupGame({ quotes: ALL, people: PEOPLE, acc, colorOf });
+  if(game){ $("#gameCta").hidden = false; $("#playGame").onclick = game.open; if(location.hash==="#game") game.open(); }
+  if(location.hash && location.hash!=="#game"){ const id=decodeURIComponent(location.hash.slice(1)); if(!document.getElementById(id)){ $("#q").value=""; who.clear(); render(); } requestAnimationFrame(()=>goTo(id)); }
 }
 
 let deb; $("#q").addEventListener("input",()=>{ clearTimeout(deb); deb=setTimeout(render,90); });
@@ -347,7 +363,9 @@ addEventListener("keydown",e=>{
   if(e.key==="Escape" && document.activeElement===$("#q")){ $("#q").value=""; render(); $("#q").blur(); }
 });
 addEventListener("hashchange",()=>goTo(decodeURIComponent(location.hash.slice(1))));
-init();
+// load once this visitor is allowed in (right away for guests; after login/approval otherwise)
+let started = false;
+acc.on(s => { if(!s.loading && s.allowed && !started){ started = true; init(); } });
 </script>
 </body>
 </html>

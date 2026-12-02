@@ -74,6 +74,8 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:8px 16px 40
 footer b{font-family:var(--display);font-weight:400;color:var(--ink)}
 .theme{position:absolute;top:max(16px,env(safe-area-inset-top));inset-inline-end:16px;z-index:2;background:transparent;border:1px solid rgba(255,255,255,.2);color:var(--hero-ink);border-radius:999px;width:40px;height:40px;display:grid;place-items:center;cursor:pointer}
 .theme:hover{background:rgba(255,255,255,.08)}
+.acc-slot{position:absolute;top:max(16px,env(safe-area-inset-top));inset-inline-start:16px;z-index:2}
+.acc-slot .acc-chip{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:var(--hero-ink)}
 @media (prefers-reduced-motion:reduce){.stars i{animation:none}.site,.go svg{transition:none}}
 @media (max-width:520px){.moon{width:44px;height:44px;top:76px}}
 </style>
@@ -82,6 +84,7 @@ footer b{font-family:var(--display);font-weight:400;color:var(--ink)}
 <header class="hero">
   <div class="stars" id="stars" aria-hidden="true"></div>
   <div class="moon" aria-hidden="true"></div>
+  <div class="acc-slot" id="accSlot"></div>
   <button class="theme" id="theme" aria-label="מצב כהה או בהיר" title="מצב כהה/בהיר">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
   </button>
@@ -145,15 +148,29 @@ footer b{font-family:var(--display);font-weight:400;color:var(--ink)}
   // stars
   const box=document.getElementById("stars");
   for(let i=0;i<46;i++){const s=document.createElement("i");s.style.top=Math.random()*70+"%";s.style.left=Math.random()*100+"%";s.style.animationDelay=(Math.random()*3.5)+"s";if(Math.random()<.2){s.style.width=s.style.height="3px";}box.append(s);}
-  // a random quote
-  const peek=document.getElementById("peek");
-  const esc=s=>(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  fetch("quotes/quotes.json",{cache:"no-cache"}).then(r=>r.json()).then(d=>{
+})();
+</script>
+<script type="module">
+import { account } from "./account/account.js?v=1";
+const acc = account("home");
+acc.mountChip(document.getElementById("accSlot"));
+// a random quote, only for whoever may see the quotes
+const peek=document.getElementById("peek");
+const esc=s=>(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let shown=false;
+acc.on(async s=>{
+  if(s.loading || shown) return;
+  const a=s.site_cfg?.pages?.quotes?.access||"guest", u=s.user;
+  const ok=a==="guest" || (u && !u.blocked && (a==="registered" || u.approved?.quotes));
+  if(!ok){ peek.textContent = u ? "הציטוטים פתוחים רק למי שקיבל אישור. אפשר לבקש גישה בדף הציטוטים." : "הציטוטים רק למחוברים. נכנסים ומגלים 😉"; return; }
+  shown=true;
+  try{
+    const {db,F}=await acc.fb(); const d=(await F.getDoc(F.doc(db,"content","quotes"))).data()||{};
     const qs=(d.quotes||[]).filter(q=>q.text); if(!qs.length){peek.textContent="עוד אין ציטוטים.";return;}
     const q=qs[Math.floor(Math.random()*qs.length)];
     peek.innerHTML=`"${esc(q.text)}"<small>— ${esc(q.by)} · אחד מתוך ${d.quotes.length} ציטוטים</small>`;
-  }).catch(()=>{peek.textContent="תיכנסו לראות.";});
-})();
+  }catch(e){ shown=false; peek.textContent="תיכנסו לראות."; }
+});
 </script>
 </body>
 </html>

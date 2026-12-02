@@ -1,6 +1,7 @@
 import { KINDS, KIND_KEYS, WEEKDAYS, WEEKDAY_LETTERS, DEFAULT_PREFS, normPrefs, israelNow, addDays, weekdayOf, toMin, showTime,
-  groupFor, newestSchedule, profileOf, personalDay, normPhone, nameKey, showPhone } from './core.js?v=12';
-import { configured, firebase, pushToken, askPermission, registerWorker, onForegroundPush } from './firebase.js?v=11';
+  groupFor, newestSchedule, profileOf, personalDay } from './core.js?v=13';
+import { configured, firebase, pushToken, askPermission, registerWorker, onForegroundPush } from './firebase.js?v=13';
+import { account } from '../account/account.js?v=1';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -35,14 +36,10 @@ const standalone = matchMedia('(display-mode: standalone)').matches || navigator
 const heDate = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 const hebDate = new Intl.DateTimeFormat('he-IL-u-ca-hebrew', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 const dateObj = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(Date.UTC(y, m - 1, dd, 12)); };
-function deviceName() {
-  const ua = navigator.userAgent;
-  const os = /iPhone/.test(ua) ? 'אייפון' : /iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'אייפד'
-    : /Android/.test(ua) ? (/Mobile/.test(ua) ? 'טלפון אנדרואיד' : 'טאבלט אנדרואיד') : /Windows/.test(ua) ? 'מחשב Windows' : /Mac/.test(ua) ? 'מק' : /Linux/.test(ua) ? 'מחשב Linux' : 'מכשיר';
-  const br = /Edg\//.test(ua) ? 'Edge' : /SamsungBrowser/.test(ua) ? 'Samsung' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /CriOS|Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : '';
-  return (br ? `${os} · ${br}` : os) + (standalone ? ' (אפליקציה)' : '');
-}
-function profile() { return state.user ? profileOf(state.user, state.schedule) : state.viewProfile; }
+function profile() { return state.user?.units ? profileOf(state.user, state.schedule) : state.viewProfile; }
+// The account (name + phone, devices, login) is shared by the whole site: see ../account/account.js.
+const acc = configured ? account('luz') : null;
+if (acc) { acc.gate(); acc.mountChip(document.querySelector('#accSlot')); }
 
 // ---------- render: date + timeline ----------
 function render() {
@@ -165,9 +162,9 @@ function renderCta() {
   if (u?.blocked) banners.push(`<div class="banner bad">החשבון שלך נחסם על ידי המנהל ולא יקבל התראות.</div>`);
   if (state.problem) banners.push(`<div class="banner bad"><button class="btn small" style="float:left" data-dismiss>סגירה</button><b>${esc(state.problem.title)}</b><div>${esc(state.problem.text)}</div></div>`);
   $('#banners').innerHTML = banners.join('');
-  cta.classList.toggle('on', !!u);
+  cta.classList.toggle('on', !!u?.units);
   $('#ctaLogin').classList.toggle('hidden', !!u || state.loading || !configured);
-  $('#ctaLogin').onclick = () => openLogin();
+  $('#ctaLogin').onclick = () => acc.openLogin(null, { done: () => setTimeout(afterLogin, 1500) });
   cta.classList.toggle('loading', state.loading);
   if (state.loading) {
     $('#ctaTitle').textContent = 'טוען…';
@@ -180,16 +177,11 @@ function renderCta() {
     $('#ctaTitle').textContent = 'התראות על כל שיעור';
     $('#ctaText').textContent = 'קבלו התראה כשמתחיל שיעור, אחרי הפסקה או ארוחה.';
     $('#ctaBtn').textContent = 'הרשמה';
-    $('#ctaBtn').onclick = openRegister;
-  } else if (!u.phone && !u.blocked) {
-    $('#ctaTitle').textContent = `${u.firstName}, חסר מספר טלפון`;
-    $('#ctaText').textContent = 'עם מספר הטלפון אפשר להיכנס לחשבון גם ממכשיר נוסף. בלי אימות ובלי סיסמה.';
-    $('#ctaBtn').textContent = 'הוספה';
-    $('#ctaBtn').onclick = openRegister;
-  } else if (!u.math && !u.blocked) {
-    $('#ctaTitle').textContent = `${u.firstName}, חסר פרט אחד`;
-    $('#ctaText').textContent = 'המתמטיקה מחולקת עכשיו לפי יחידות. בחרו 4 או 5 כדי לקבל התראות על השיעור שלכם.';
-    $('#ctaBtn').textContent = 'בחירה';
+    $('#ctaBtn').onclick = () => acc.openRegister({ done: () => setTimeout(afterLogin, 1500) });
+  } else if ((!u.units || !u.math) && !u.blocked) {
+    $('#ctaTitle').textContent = `${u.firstName}, עוד צעד אחד`;
+    $('#ctaText').textContent = 'בוחרים יחידות באנגלית ובמתמטיקה, ומקבלים התראות על השיעורים שלך.';
+    $('#ctaBtn').textContent = 'השלמה';
     $('#ctaBtn').onclick = openRegister;
   } else {
     const p = normPrefs(u.prefs);
@@ -208,17 +200,16 @@ function renderCta() {
 function openRegister() {
   if (!configured) { toast('שירות ההתראות עוד לא הוגדר'); return; }
   const u = state.user;
-  $('#fn').value = u?.firstName || ''; $('#ln').value = u?.lastName || ''; $('#ph').value = showPhone(u?.phone);
-  $('#regH').textContent = u ? 'עריכת פרטים' : 'הרשמה להתראות';
-  $('#regSubmit').textContent = u ? 'שמירה' : 'הרשמה והפעלת התראות';
-  $('#toLoginP').classList.toggle('hidden', !!u);
+  if (!u) { acc.openRegister({ done: () => setTimeout(afterLogin, 1500) }); return; }
+  const fresh = !u.units;
+  $('#regH').textContent = fresh ? `${u.firstName}, אילו שיעורים שלך?` : 'פרטים למערכת';
   setUnits(u?.units || null);
   setMath(u?.math || null);
   updateGroupHint();
   $('#iosHint').textContent = isIOS && !standalone ? '📱 באייפון: כדי לקבל התראות צריך קודם להוסיף את האתר למסך הבית (שיתוף ← הוספה למסך הבית) ולהיכנס משם.' : '';
   $('#regErr').textContent = '';
   openSheet('#regSheet');
-  setTimeout(() => $('#fn').focus(), 250);
+  $('#regSubmit').textContent = fresh ? 'שמירה והפעלת התראות' : 'שמירה';
 }
 let units = null;
 function setUnits(v) { units = v; document.querySelectorAll('#unitsSeg button').forEach(b => b.classList.toggle('on', +b.dataset.v === v)); }
@@ -227,129 +218,39 @@ let math = null;
 function setMath(v) { math = v; document.querySelectorAll('#mathSeg button').forEach(b => b.classList.toggle('on', +b.dataset.v === v)); }
 $('#mathSeg').onclick = e => { const b = e.target.closest('button'); if (b) setMath(+b.dataset.v); };
 function updateGroupHint() {
-  const ln = $('#ln').value.trim();
+  const ln = (state.user?.lastName || '').trim();
   $('#groupHint').textContent = ln ? `לפי שם המשפחה: קבוצה ${groupFor(ln, state.schedule?.groupRule?.letters)} (בהיסטוריה, לשון, תנ״ך, תורה והבעה)` : '';
 }
-$('#ln').oninput = updateGroupHint;
 
 $('#regForm').onsubmit = async e => {
   e.preventDefault();
-  const firstName = $('#fn').value.trim().replace(/\s+/g, ' '), lastName = $('#ln').value.trim().replace(/\s+/g, ' ');
-  const phone = normPhone($('#ph').value);
-  const err = $('#regErr');
-  if (!firstName || !lastName) { err.textContent = 'צריך למלא שם פרטי ושם משפחה'; return; }
-  if (!/[א-ת]/.test(lastName)) { err.textContent = 'כתבו את שם המשפחה בעברית'; return; }
-  if (!phone) { err.textContent = 'מספר הטלפון צריך להיות נייד ישראלי, למשל 050-1234567'; return; }
+  const err = $('#regErr'), u = state.user;
+  if (!u) return;
   if (!units) { err.textContent = 'צריך לבחור 4 או 5 יחידות באנגלית'; return; }
   if (!math) { err.textContent = 'צריך לבחור 4 או 5 יחידות במתמטיקה'; return; }
-  const u = state.user;
-  const perm = u ? null : askPermission();   // right now, while this is still the tap
+  const fresh = !u.units;
+  const perm = fresh ? askPermission() : null;   // right now, while this is still the tap
   const btn = $('#regSubmit'); btn.disabled = true; err.textContent = '';
   try {
-    const { auth, db, A, F } = await firebase();
-    if (!auth.currentUser) await A.signInAnonymously(auth);
-    const uid = auth.currentUser.uid;
-    const key = nameKey(firstName, lastName);
-    const owner = async (col, id) => { const d = await F.getDoc(F.doc(db, col, id)); return d.exists() ? d.data().account : null; };
-    // an entry whose student was deleted can be cleared (the server allows it only then), freeing the phone/name
-    const free = (col, id) => F.deleteDoc(F.doc(db, col, id)).then(() => true, () => false);
-    let [phoneOwner, nameOwnerAcct] = await Promise.all([owner('phones', phone), owner('names', key)]);
-    // (a new sign-up has no account yet, so even an entry pointing at this device's old account is stale)
-    if (phoneOwner && (!u || phoneOwner !== state.acct) && await free('phones', phone)) phoneOwner = null;
-    if (nameOwnerAcct && (!u || nameOwnerAcct !== state.acct) && await free('names', key)) nameOwnerAcct = null;
-    if (phoneOwner && (!u || phoneOwner !== state.acct)) {
-      err.innerHTML = u ? 'המספר הזה כבר רשום לתלמיד אחר.' : 'המספר הזה כבר רשום. <button type="button" class="linkbtn" id="regToLogin">להיכנס לחשבון שלו?</button>';
-      const b = $('#regToLogin'); if (b) b.onclick = () => { closeSheet(btn); openLogin(phone); };
-      return;
+    const { db, F } = await firebase();
+    const upd = { units, math, group: groupFor(u.lastName, state.schedule?.groupRule?.letters) };
+    let pushErr = null;
+    if (fresh) {
+      try { const token = await pushToken(perm); Object.assign(upd, { tokens: F.arrayUnion(token), [`devices.${state.uid}.token`]: token, notif: 'granted' }); }
+      catch (x) { pushErr = x; upd.notif = notifState(x); console.warn(x, x.cause); }
     }
-    if (nameOwnerAcct && (!u || nameOwnerAcct !== state.acct)) {
-      err.innerHTML = `כבר רשום תלמיד בשם ${esc(firstName)} ${esc(lastName)}. ${u ? '' : 'אם זה אתה, <button type="button" class="linkbtn" id="regToLogin">היכנס עם מספר הטלפון</button>.'}`;
-      const b = $('#regToLogin'); if (b) b.onclick = () => { closeSheet(btn); openLogin(); };
-      return;
-    }
-    const base = { firstName, lastName, phone, nameKey: key, units, math, group: groupFor(lastName, state.schedule?.groupRule?.letters), ua: navigator.userAgent.slice(0, 180), lastSeen: F.serverTimestamp() };
-    const batch = F.writeBatch(db);
-    if (u) {
-      // editing: move the phone / name index entries if they changed
-      if (phone !== u.phone) { batch.set(F.doc(db, 'phones', phone), { account: state.acct }); if (u.phone) batch.delete(F.doc(db, 'phones', u.phone)); }
-      if (key !== u.nameKey) { batch.set(F.doc(db, 'names', key), { account: state.acct }); if (u.nameKey) batch.delete(F.doc(db, 'names', u.nameKey)); }
-      batch.update(F.doc(db, 'users', state.acct), base);
-      await batch.commit();
-      closeSheet(btn); toast('הפרטים נשמרו ✓');
-      return;
-    }
-    // a device left linked to an account that no longer exists starts over
-    if (state.acct) await F.deleteDoc(F.doc(db, 'devices', uid)).catch(() => {});
-    let token = null, notif = 'granted', pushErr = null;
-    try { token = await pushToken(perm); } catch (x) { pushErr = x; notif = notifState(x); console.warn(x, x.cause); }
-    const acct = F.doc(F.collection(db, 'users')).id;
-    const name = deviceName();
-    batch.set(F.doc(db, 'users', acct), { ...base, notif, prefs: DEFAULT_PREFS, tokens: token ? [token] : [], devices: { [uid]: { name, token, at: F.serverTimestamp() } }, createdAt: F.serverTimestamp() });
-    batch.set(F.doc(db, 'devices', uid), { account: acct, phone, name, at: F.serverTimestamp() });
-    batch.set(F.doc(db, 'phones', phone), { account: acct });
-    batch.set(F.doc(db, 'names', key), { account: acct });
-    await batch.commit();
+    await F.updateDoc(F.doc(db, 'users', state.acct), upd);
     closeSheet(btn);
-    if (token) { state.problem = null; toast('נרשמת! ההתראות פעילות ✓'); }
-    else showProblem('נרשמת, אבל ההתראות עוד לא פועלות', pushError(pushErr));
-  } catch (x) {
-    console.error(x);
-    err.textContent = x.code === 'permission-denied' ? 'לא הצלחנו לשמור. ייתכן שהמספר או השם נרשמו הרגע, או שהחשבון נחסם.' : 'משהו השתבש: ' + (x.code || x.message);
-  } finally { btn.disabled = false; }
-};
-$('#toLogin').onclick = () => { closeSheet($('#toLogin')); openLogin(); };
-
-// ---------- log in from another device (phone number only, as the admin asked: no code, no password) ----------
-function openLogin(phone) {
-  if (!configured) { toast('שירות ההתראות עוד לא הוגדר'); return; }
-  $('#lph').value = typeof phone === 'string' ? showPhone(phone) : '';
-  $('#loginErr').textContent = '';
-  openSheet('#loginSheet');
-  setTimeout(() => $('#lph').focus(), 250);
-}
-$('#toReg').onclick = () => { closeSheet($('#toReg')); openRegister(); };
-$('#loginForm').onsubmit = async e => {
-  e.preventDefault();
-  const err = $('#loginErr'), btn = $('#loginSubmit');
-  const phone = normPhone($('#lph').value);
-  if (!phone) { err.textContent = 'מספר הטלפון צריך להיות נייד ישראלי, למשל 050-1234567'; return; }
-  const perm = askPermission();   // at the tap
-  btn.disabled = true; err.textContent = '';
-  try {
-    const { auth, db, A, F } = await firebase();
-    if (!auth.currentUser) await A.signInAnonymously(auth);
-    const uid = auth.currentUser.uid;
-    const p = await F.getDoc(F.doc(db, 'phones', phone));
-    if (!p.exists()) { err.innerHTML = 'המספר הזה לא רשום. <button type="button" class="linkbtn" id="loginToReg">להרשמה חדשה</button>'; $('#loginToReg').onclick = () => { closeSheet(btn); openRegister(); }; return; }
-    const acct = p.data().account;
-    if ((acct !== state.acct || !state.user) && await F.deleteDoc(p.ref).then(() => true, () => false)) {
-      // the student this number belonged to was deleted: the number is free again
-      err.innerHTML = 'החשבון של המספר הזה נמחק. <button type="button" class="linkbtn" id="loginToReg">להרשמה מחדש</button>'; $('#loginToReg').onclick = () => { closeSheet(btn); openRegister(); }; return;
-    }
-    if (state.acct && state.acct !== acct) await F.deleteDoc(F.doc(db, 'devices', uid)).catch(() => {});
-    const name = deviceName();
-    if (state.acct !== acct) await F.setDoc(F.doc(db, 'devices', uid), { account: acct, phone, name, at: F.serverTimestamp() });
-    let token = null, notif = 'granted', pushErr = null;
-    try { token = await pushToken(perm); } catch (x) { pushErr = x; notif = notifState(x); }
-    await F.updateDoc(F.doc(db, 'users', acct), { [`devices.${uid}`]: { name, token, at: F.serverTimestamp() }, notif, lastSeen: F.serverTimestamp(), ...(token ? { tokens: F.arrayUnion(token) } : {}) });
-    closeSheet(btn);
-    if (token) { state.problem = null; toast('נכנסת לחשבון ✓ המכשיר הזה יקבל התראות'); }
-    else showProblem('נכנסת לחשבון, אבל ההתראות עוד לא פועלות במכשיר הזה', pushError(pushErr));
+    if (!fresh) toast('נשמר ✓');
+    else if (!pushErr) { state.problem = null; toast('ההתראות פעילות ✓'); }
+    else showProblem('נשמר, אבל ההתראות עוד לא פועלות', pushError(pushErr));
   } catch (x) {
     console.error(x);
     err.textContent = x.code === 'permission-denied' ? 'אין הרשאה (ייתכן שהחשבון נחסם)' : 'משהו השתבש: ' + (x.code || x.message);
   } finally { btn.disabled = false; }
 };
 
-// Remove a device from the account (this one = log out here).
-async function removeDevice(id) {
-  const u = state.user, dev = u.devices?.[id] || {};
-  const { db, F } = await firebase();
-  const batch = F.writeBatch(db);
-  batch.update(F.doc(db, 'users', state.acct), { [`devices.${id}`]: F.deleteField(), ...(dev.token ? { tokens: F.arrayRemove(dev.token) } : {}) });
-  batch.delete(F.doc(db, 'devices', id));
-  await batch.commit();
-}
+function afterLogin() { if (state.user && !state.user.units) openRegister(); }
 
 // What went wrong when asking for a push token, in words a student can act on.
 function pushError(x) {
@@ -365,7 +266,7 @@ async function enablePush() {
   try {
     const token = await pushToken(perm);
     const { db, F } = await firebase();
-    await F.updateDoc(F.doc(db, 'users', state.acct), { tokens: F.arrayUnion(token), [`devices.${state.uid}.token`]: token, [`devices.${state.uid}.name`]: deviceName(), notif: 'granted', 'prefs.enabled': true });
+    await F.updateDoc(F.doc(db, 'users', state.acct), { tokens: F.arrayUnion(token), [`devices.${state.uid}.token`]: token, notif: 'granted', 'prefs.enabled': true });
     state.problem = null; renderCta();
     toast('ההתראות פעילות ✓');
   } catch (x) {
@@ -383,7 +284,7 @@ function showProblem(title, text) {
 
 // ---------- settings ----------
 function openSettings() {
-  const u = state.user;
+  const u = state.user?.units ? state.user : null;
   const body = $('#setBody');
   if (!u) {
     const vp = state.viewProfile || {};
@@ -398,7 +299,7 @@ function openSettings() {
     body.querySelector('#vpU').onclick = e => { const b = e.target.closest('button'); if (b) setVp('units', +b.dataset.v); };
     body.querySelector('#vpM').onclick = e => { const b = e.target.closest('button'); if (b) setVp('math', +b.dataset.v); };
     body.querySelector('#vpClear').onclick = () => { state.viewProfile = null; store.set('viewProfile', null); mark(); render(); };
-    body.querySelector('#vpReg').onclick = () => { closeSheet(body); openRegister(); };
+    body.querySelector('#vpReg').onclick = () => { closeSheet(body); state.user ? openRegister() : acc.openRegister({ done: () => setTimeout(afterLogin, 1500) }); };
     mark(); openSheet('#setSheet'); return;
   }
   const p = normPrefs(u.prefs);
@@ -423,17 +324,7 @@ function openSettings() {
     <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
     <div class="row"><div class="grow"><b>${esc(u.firstName)} ${esc(u.lastName)}</b><div class="hint">${u.phone ? `<span dir="ltr">${showPhone(u.phone)}</span> · ` : ''}קבוצה ${profileOf(u, state.schedule).group} · ${u.units} יח״ל אנגלית · ${u.math ? `${u.math} יח״ל מתמטיקה` : 'מתמטיקה: לא נבחר'}</div></div>
       <button class="btn small" id="pEdit">עריכת פרטים</button></div>
-    <div class="field" style="margin-top:18px"><label>המכשירים שלי</label>
-      <div class="hint">${u.phone ? `כדי להוסיף מכשיר: פותחים את האתר בו, לוחצים "יש לי חשבון" ומקלידים <span dir="ltr">${showPhone(u.phone)}</span>.` : 'כדי להוסיף מכשיר צריך קודם להוסיף מספר טלפון (עריכת פרטים).'}</div>
-      <div class="devices" id="pDevices">${devicesHtml(u)}</div></div>
-    <div class="actions"><button class="btn danger" id="pLeave">ביטול הרשמה</button></div>`;
-  body.querySelector('#pDevices').onclick = async e => {
-    const b = e.target.closest('[data-dev]'); if (!b) return;
-    const self = b.dataset.dev === state.uid;
-    if (!confirm(self ? 'להתנתק במכשיר הזה? הוא יפסיק לקבל התראות.' : 'להסיר את המכשיר הזה מהחשבון? הוא יפסיק לקבל התראות ויצא מהחשבון.')) return;
-    try { await removeDevice(b.dataset.dev); toast(self ? 'התנתקת במכשיר הזה' : 'המכשיר הוסר'); if (self) closeSheet(body); }
-    catch (x) { toast('שגיאה: ' + (x.code || x.message)); }
-  };
+    <div class="actions"><button class="btn" id="pAccount">החשבון שלי והמכשירים</button><button class="btn danger" id="pLeave">הפסקת התראות במכשיר הזה</button></div>`;
   body.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => {
     const learn = ['lesson', 'seder'];
     body.querySelectorAll('[data-rule]').forEach(c => {
@@ -463,31 +354,16 @@ function openSettings() {
     } catch (x) { toast('לא ניתן להציג התראה במכשיר הזה'); }
   };
   body.querySelector('#pEdit').onclick = () => { closeSheet(body); openRegister(); };
+  body.querySelector('#pAccount').onclick = () => { closeSheet(body); acc.openAccount(); };
   body.querySelector('#pLeave').onclick = async () => {
-    if (!confirm('לבטל את ההרשמה? לא יגיעו יותר התראות.')) return;
+    if (!confirm('להפסיק התראות במכשיר הזה? (החשבון נשאר. למחיקת החשבון: "החשבון שלי")')) return;
     try {
-      const { db, F } = await firebase();
-      const batch = F.writeBatch(db);
-      const cur = state.user;   // not `u`: devices may have been removed since the sheet opened
-      // the other devices first, one by one (one already gone must not stop the rest)
-      await Promise.all(Object.keys(cur.devices || {}).filter(id => id !== state.uid).map(id => F.deleteDoc(F.doc(db, 'devices', id)).catch(() => {})));
-      if (cur.phone) batch.delete(F.doc(db, 'phones', cur.phone));
-      if (cur.nameKey) batch.delete(F.doc(db, 'names', cur.nameKey));
-      batch.delete(F.doc(db, 'users', state.acct));
-      await batch.commit();
-      await F.deleteDoc(F.doc(db, 'devices', state.uid));
-      closeSheet(body); toast('ההרשמה בוטלה');
+      const { db, F } = await firebase(), dev = state.user.devices?.[state.uid] || {};
+      await F.updateDoc(F.doc(db, 'users', state.acct), { [`devices.${state.uid}.token`]: null, ...(dev.token ? { tokens: F.arrayRemove(dev.token) } : {}) });
+      closeSheet(body); toast('ההתראות במכשיר הזה הופסקו');
     } catch (x) { toast('שגיאה: ' + (x.code || x.message)); }
   };
   openSheet('#setSheet');
-}
-function devicesHtml(u) {
-  const fmt = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jerusalem' });
-  const list = Object.entries(u.devices || {}).sort(([a], [b]) => (b === state.uid) - (a === state.uid));
-  if (!list.length) return '<div class="hint">אין מכשירים רשומים</div>';
-  return list.map(([id, d]) => `<div class="device"><div class="grow"><b>${esc(d.name || 'מכשיר')}</b>${id === state.uid ? ' <span class="hint">· המכשיר הזה</span>' : ''}
-    <small>${d.token ? '🔔 מקבל התראות' : '🔕 בלי התראות'}${d.at?.toDate ? ' · נוסף ' + fmt.format(d.at.toDate()) : ''}</small></div>
-    <button class="btn small${id === state.uid ? '' : ' danger'}" data-dev="${esc(id)}">${id === state.uid ? 'התנתקות' : 'הסרה'}</button></div>`).join('');
 }
 $('#openSettings').onclick = openSettings;
 $('#banners').onclick = e => { if (e.target.matches('[data-dismiss]')) { state.problem = null; renderCta(); } };
@@ -530,59 +406,33 @@ async function connect() {
   F.onSnapshot(F.doc(db, 'config', 'schedule'), snap => {
     if (snap.exists()) { state.schedule = newestSchedule(snap.data(), state.def); store.set('schedule', state.schedule); render(); renderCta(); }
   }, e => console.warn('schedule', e));
-  let unsubs = [];
-  A.onAuthStateChanged(auth, user => {
-    unsubs.forEach(f => f()); unsubs = [];
-    // a Google sign-in left over from when the admin page shared this auth store is not a student
-    if (user && !user.isAnonymous) { A.signOut(auth); return; }
-    state.uid = user?.uid || null;
-    const signedOut = () => { state.acct = null; state.loading = false; state.user = null; state.messages = []; renderCta(); render(); renderMsgs(); };
-    if (!user) { signedOut(); return; }
-    // which student does this device belong to? (set at sign-up or at "log in with phone number")
-    let inner = [];
-    const stopInner = () => { inner.forEach(f => f()); inner = []; };
-    unsubs.push(stopInner);
-    unsubs.push(F.onSnapshot(F.doc(db, 'devices', user.uid), { includeMetadataChanges: true }, dev => {
-      if (dev.metadata.hasPendingWrites) return;   // wait until the server has it, or reading the account is refused
-      const acct = dev.exists() ? dev.data().account : null;
-      if (acct === state.acct && inner.length) return;
-      stopInner();
-      state.acct = acct;
-      if (!acct) { signedOut(); return; }
-      listenAccount(acct);
-    }, () => signedOut()));
-    function listenAccount(acct) {
-      let touched = false;
-      inner.push(F.onSnapshot(F.doc(db, 'users', acct), async snap => {
-        state.user = snap.exists() ? snap.data() : null;
-        state.loading = false;
-        renderCta(); render();
-        const pd = $('#pDevices'); if (pd && state.user) pd.innerHTML = devicesHtml(state.user);
-        if (state.user && !touched && !state.user.blocked) {
-          touched = true;
-          const upd = { lastSeen: F.serverTimestamp() };
-          const mine = state.user.devices?.[user.uid];
-          if (!mine) upd[`devices.${user.uid}`] = { name: deviceName(), token: null, at: F.serverTimestamp() };
-          // keep this device's push token fresh
-          if ('Notification' in window && Notification.permission === 'granted') {
-            try {
-              const t = await pushToken();
-              if (!(state.user.tokens || []).includes(t)) upd.tokens = F.arrayUnion(t);
-              if (mine) { if (mine.token !== t) upd[`devices.${user.uid}.token`] = t; } else upd[`devices.${user.uid}`].token = t;
-              upd.notif = 'granted';
-            } catch {}
-          }
-          F.updateDoc(snap.ref, upd).catch(() => {});
-        }
-      }, () => {
-        state.user = null; state.loading = false; renderCta();
-        // refused right after this device was linked (or unlinked): look again shortly
-        setTimeout(() => { if (state.acct === acct && !state.user) { stopInner(); listenAccount(acct); } }, 2000);
-      }));
-      const msgs = { all: [], me: [] };
-      const merge = () => { state.messages = [...msgs.all, ...msgs.me].sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0)).slice(0, 50); renderMsgs(); };
-      inner.push(F.onSnapshot(F.query(F.collection(db, 'messages'), F.where('audience', '==', 'all')), s => { msgs.all = s.docs.map(d => d.data()); merge(); }, () => {}));
-      inner.push(F.onSnapshot(F.query(F.collection(db, 'messages'), F.where('uids', 'array-contains', acct)), s => { msgs.me = s.docs.map(d => d.data()); merge(); }, () => {}));
+  // the account module tells who is signed in on this device; luz adds the messages and the push token
+  let msgUnsubs = [], msgAcct = null, touched = null;
+  acc.on(st => {
+    state.uid = st.uid; state.acct = st.acct; state.loading = st.loading;
+    state.user = st.user && st.allowed ? st.user : null;
+    state.locked = !st.loading && !st.allowed;
+    renderCta(); render();
+    const want = state.user && !state.user.blocked ? st.acct : null;
+    if (want !== msgAcct) {
+      msgUnsubs.forEach(f => f()); msgUnsubs = []; msgAcct = want; state.messages = []; renderMsgs();
+      if (want) {
+        const msgs = { all: [], me: [] };
+        const merge = () => { state.messages = [...msgs.all, ...msgs.me].sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0)).slice(0, 50); renderMsgs(); };
+        msgUnsubs.push(F.onSnapshot(F.query(F.collection(db, 'messages'), F.where('audience', '==', 'all')), s => { msgs.all = s.docs.map(d => d.data()); merge(); }, () => {}));
+        msgUnsubs.push(F.onSnapshot(F.query(F.collection(db, 'messages'), F.where('uids', 'array-contains', want)), s => { msgs.me = s.docs.map(d => d.data()); merge(); }, () => {}));
+      }
+    }
+    // keep this device's push token fresh (once per visit)
+    if (state.user?.units && touched !== st.acct && 'Notification' in window && Notification.permission === 'granted') {
+      touched = st.acct;
+      pushToken().then(t => {
+        const u = state.user, upd = {};
+        if (!(u.tokens || []).includes(t)) upd.tokens = F.arrayUnion(t);
+        if (u.devices?.[st.uid]?.token !== t) upd[`devices.${st.uid}.token`] = t;
+        if (u.notif !== 'granted') upd.notif = 'granted';
+        if (Object.keys(upd).length) F.updateDoc(F.doc(db, 'users', st.acct), upd).catch(() => {});
+      }).catch(() => {});
     }
   });
   onForegroundPush(p => toast(`${p.notification?.title || ''} ${p.notification?.body ? '· ' + p.notification.body : ''}`)).catch(() => {});

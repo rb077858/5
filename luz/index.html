@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Suez+One&family=Rubik:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 <script src="firebase-config.js"></script>
 </head>
 <body>
@@ -24,6 +24,7 @@
       <h1>מערכת שעות</h1>
       <p id="className">כיתה ט</p>
     </div>
+    <span id="accSlot"></span>
     <button class="btn small install-btn hidden" id="installBtn" aria-label="התקנת אפליקציה">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>התקנה</span>
     </button>
@@ -68,19 +69,12 @@
   <footer>הזמנים לפי שעון ישראל · <span id="viewAs"></span></footer>
 </div>
 
-<!-- registration -->
+<!-- luz details (the account itself is the shared one: ../account/) -->
 <div class="sheet-bg" id="regSheet"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="regH">
   <button class="btn icon x" data-close aria-label="סגירה">✕</button>
-  <h2 id="regH">הרשמה להתראות</h2>
-  <p class="hint">צריך למלא את כל הפרטים. לפי שם המשפחה ומספר היחידות באנגלית ובמתמטיקה נדע איזה שיעור שלך.</p>
-  <p class="hint" id="toLoginP">כבר נרשמת ממכשיר אחר? <button type="button" class="linkbtn" id="toLogin">כניסה עם מספר טלפון</button></p>
-  <form id="regForm" autocomplete="on">
-    <div class="row" style="gap:10px">
-      <div class="field grow"><label for="fn">שם פרטי</label><input class="input" id="fn" name="given-name" autocomplete="given-name" required maxlength="40"></div>
-      <div class="field grow"><label for="ln">שם משפחה</label><input class="input" id="ln" name="family-name" autocomplete="family-name" required maxlength="40"></div>
-    </div>
-    <div class="field"><label for="ph">מספר טלפון</label><input class="input" id="ph" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="050-1234567" maxlength="20" required>
-      <div class="hint">איתו נכנסים לחשבון מעוד מכשיר (בלי סיסמה)</div></div>
+  <h2 id="regH">פרטים למערכת</h2>
+  <p class="hint">לפי שם המשפחה ומספר היחידות באנגלית ובמתמטיקה נדע איזה שיעור שלך.</p>
+  <form id="regForm">
     <div class="field"><label>יחידות באנגלית</label>
       <div class="seg" id="unitsSeg"><button type="button" data-v="4">4 יח״ל</button><button type="button" data-v="5">5 יח״ל</button></div>
     </div>
@@ -90,19 +84,7 @@
     <p class="hint" id="groupHint"></p>
     <p class="hint" id="iosHint"></p>
     <p class="err" id="regErr"></p>
-    <div class="actions"><button class="btn primary" type="submit" id="regSubmit">הרשמה והפעלת התראות</button></div>
-  </form>
-</div></div>
-
-<!-- login from another device -->
-<div class="sheet-bg" id="loginSheet"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="loginH">
-  <button class="btn icon x" data-close aria-label="סגירה">✕</button>
-  <h2 id="loginH">כניסה לחשבון</h2>
-  <p class="hint">נרשמת כבר בטלפון או במחשב אחר? מקלידים את מספר הטלפון שנרשמת איתו, והמכשיר הזה יתווסף לחשבון שלך ויקבל גם הוא התראות.</p>
-  <form id="loginForm">
-    <div class="field"><label for="lph">מספר טלפון</label><input class="input" id="lph" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="050-1234567" maxlength="20" required></div>
-    <p class="err" id="loginErr"></p>
-    <div class="actions"><button class="btn" type="button" id="toReg">להרשמה חדשה</button><button class="btn primary" type="submit" id="loginSubmit">כניסה</button></div>
+    <div class="actions"><button class="btn primary" type="submit" id="regSubmit">שמירה</button></div>
   </form>
 </div></div>
 
@@ -130,7 +112,7 @@
 </div></div>
 
 <div class="toast" id="toast"></div>
-<script type="module" src="app.js?v=13"></script>
+<script type="module" src="app.js?v=14"></script>
 <script type="module" src="install.js?v=11"></script>
 </body>
 </html>

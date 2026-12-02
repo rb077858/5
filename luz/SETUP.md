@@ -33,7 +33,7 @@
 ## 4. יוצרים את מסד הנתונים ומדביקים כללי אבטחה
 1. **Build → Firestore Database → Create database**.
 2. מיקום: `me-west1 (Tel Aviv)` (או כל מיקום אחר) → **Start in production mode** → Create.
-3. בלשונית **Rules** מוחקים את מה שיש, מדביקים את כל התוכן של [`luz/firestore.rules`](firestore.rules) → **Publish**.
+3. בלשונית **Rules** מוחקים את מה שיש, מדביקים את כל התוכן של [`firestore.rules`](../firestore.rules) → **Publish**.
 
 הכללים קובעים: כל תלמיד רואה ומשנה רק את עצמו ולא יכול לבטל חסימה, את המערכת רק המנהל משנה, ורק `rb077858@gmail.com` הוא מנהל.
 
@@ -58,7 +58,7 @@
 ## 7. מדליקים את השרת
 1. במאגר ב-GitHub → לשונית **Actions**. אם מופיעה הודעה שצריך לאשר workflows, מאשרים.
 2. בוחרים **luz notifications** → **Run workflow** → Run. מעכשיו הוא ירוץ לבד כל שעה, כל היום.
-3. נכנסים ל-`reembir.com/5/luz/admin` → **התחברות עם Google** → לשונית **הגדרות**: צריך להופיע "● פעיל".
+3. נכנסים ל-`reembir.com/5/admin` (לשונית "הגדרות" תחת לוז) → **התחברות עם Google** → לשונית **הגדרות**: צריך להופיע "● פעיל".
 
 ## 8. בודקים
 1. בטלפון נכנסים ל-`reembir.com/5/luz` → **הרשמה** → ממלאים שם פרטי, שם משפחה ויחידות → מאשרים התראות.
@@ -71,7 +71,7 @@
 | חלק | איפה |
 |---|---|
 | האתר לתלמידים | `luz/index.html`, `luz/app.js` |
-| דף הניהול | `luz/admin/` (כניסה רק ל-`rb077858@gmail.com`) |
+| דף הניהול | `admin/` בשורש המאגר, הניהול המרכזי (כניסה רק ל-`rb077858@gmail.com`) |
 | לוגיקת המערכת (קבוצות, פיצולים, מעברים) | `luz/core.js` |
 | המערכת המקורית מהתמונה | `luz/schedule-default.json` |
 | שרת ההתראות | `luz/sender/send.mjs` דרך `.github/workflows/luz-notify.yml` |
