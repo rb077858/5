@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>סיכומי בקיאות · מסכת תענית</title>
+<meta name="description" content="בוחרים מסכת וטווח דפים, ומקבלים סיכום מעוצב של מהלך הגמרא עם תרשימים ומראי מקומות, מוכן להדפסה.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%237b2d1c%27/%3E%3Ctext x=%2716%27 y=%2724%27 font-size=%2722%27 text-anchor=%27middle%27 fill=%27%23f5eedd%27 font-family=%27serif%27%3E%D7%91%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=5">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="tb-side">סיכומי בקיאות</div>
+  <div class="tb-mid">ב"ה</div>
+  <div class="tb-side tb-left" id="tbRange">מסכת תענית</div>
+</header>
+
+<main id="home" class="sheet">
+  <!-- צורת הדף: גמרא באמצע, "רש"י" ו"תוספות" מסביב -->
+  <div class="daf-frame">
+    <div class="runner">
+      <span class="run-r" id="runR">ש"ס</span>
+      <span class="run-m" id="runMasechet">סיכומי גמרא</span>
+      <span class="run-l" id="runL">סיכומים</span>
+    </div>
+
+    <aside class="col rashi">
+      <div class="dibur">איך משתמשים.</div>
+      <p>בוחרים מסכת, ואחר כך את דף ההתחלה ואת דף הסיום. לוחצים על <b>צור סיכום</b>, והסיכום של כל הדפים בטווח מופיע לפי הסדר, עם תרשימים, טבלאות ומראי מקומות.</p>
+      <div class="dibur">שבעה דפים.</div>
+      <p>בוחרים דף התחלה ולוחצים על הכפתור, ודף הסיום מתעדכן לבד: שבעה דפים, כולל דף ההתחלה.</p>
+      <div class="dibur">דף ועמוד.</div>
+      <p>כל דף כולל שני עמודים, למשל דף כ"ב כולל את כב. ואת כב:. הדף האחרון של המסכת, ל"א, יש בו רק עמוד א, והוא נחשב דף בפני עצמו.</p>
+    </aside>
+
+    <section class="col gemara">
+      <div class="opener">
+        <div class="opener-word" id="openerWord">בקיאות</div>
+        <div class="opener-sub">סיכום מהלך הגמרא</div>
+      </div>
+
+      <div class="step">
+        <div class="step-h"><span class="num">א</span> בחר מסכת</div>
+        <div class="mas-list" id="masList"></div>
+      </div>
+
+      <div class="step" id="rangeStep" hidden>
+        <div class="step-h"><span class="num">ב</span> בחר דפים</div>
+        <div class="range">
+          <label class="fld">
+            <span>מדף</span>
+            <select id="selFrom"></select>
+          </label>
+          <button type="button" class="btn-seven" id="btnSeven" title="דף הסיום יהיה שבעה דפים מדף ההתחלה (כולל)">
+            <span class="seven-num">ז'</span> שבעה דפים
+          </button>
+          <label class="fld">
+            <span>עד דף</span>
+            <select id="selTo"></select>
+          </label>
+        </div>
+        <div class="quick" id="quick"></div>
+        <div class="range-info" id="rangeInfo"></div>
+        <button type="button" class="btn-go" id="btnGo">צור סיכום</button>
+        <button type="button" class="btn-nb" id="btnNb">
+          <span class="nb-ico" aria-hidden="true">✎</span>
+          <span><b>סיכום למחברת</b><small>טקסט פשוט להעתקה, עם מד כמות כתיבה · קובץ PDF</small></span>
+        </button>
+      </div>
+    </section>
+
+    <aside class="col tosafot">
+      <div class="dibur">מה בסיכום.</div>
+      <p>לכל דף: המשניות, הקושיות והתירוצים לפי סדרם, דברי האמוראים בשמם, והמעשים שבאגדה. ליד כל קטע מצוין המקום בגמרא, ובכל מקום שאפשר יש תרשים או טבלה.</p>
+      <div class="dibur">להדפסה.</div>
+      <p>אחרי שהסיכום נוצר, לוחצים על <b>הדפסה</b>. הוא יוצא בשני טורים צפופים על דף A4, כדי לחסוך בנייר.</p>
+      <div class="dibur">למחברת.</div>
+      <p>סיכום פשוט להעתקה ביד, בשחור-לבן. במד שלמעלה בוחרים כמה לכתוב, מראשי פרקים בלבד ועד סיכום מלא, ומורידים אותו כקובץ PDF.</p>
+      <div class="stats" id="stats"></div>
+    </aside>
+
+    <div class="margin-note mn-r">עין משפט<br><small>ב. – לא.</small></div>
+    <div class="margin-note mn-l">מסורת הש"ס<br><small>4 פרקים</small></div>
+  </div>
+</main>
+
+<section id="out" hidden>
+  <div class="toolbar">
+    <button type="button" id="btnBack">→ בחירה אחרת</button>
+    <div class="tb-title" id="outTitle"></div>
+    <label class="tgl"><input type="checkbox" id="chkCompact" checked> הדפסה דחוסה</label>
+    <label class="tgl"><input type="checkbox" id="chkBw"> שחור-לבן</label>
+    <button type="button" id="btnLink">העתק קישור</button>
+    <button type="button" class="primary" id="btnPrint">הדפסה</button>
+  </div>
+  <article class="doc" id="doc"></article>
+</section>
+
+<section id="nb" hidden>
+  <div class="nb-bar">
+    <div class="nb-row">
+      <button type="button" id="nbBack">→ בחירה אחרת</button>
+      <div class="tb-title" id="nbTitle"></div>
+      <button type="button" id="nbPrint">הדפסה</button>
+      <button type="button" class="primary" id="nbPdf">הורדת PDF</button>
+    </div>
+    <div class="meter">
+      <span class="m-end">פחות כתיבה</span>
+      <div class="m-track">
+        <input type="range" id="nbLevel" min="1" max="5" step="1" value="3" aria-label="כמות הכתיבה">
+        <div class="m-ticks"><span>ראשי פרקים</span><span>תמצית</span><span>רגיל</span><span>מורחב</span><span>מלא</span></div>
+      </div>
+      <span class="m-end">יותר כתיבה</span>
+    </div>
+    <div class="nb-info" id="nbInfo"></div>
+  </div>
+  <div class="nb-pages" id="nbPages"></div>
+</section>
+
+<footer class="foot">סיכומי בקיאות · מסכת תענית · מראי מקומות לפי דפוס וילנא</footer>
+
+<script src="data/meta.js?v=5"></script>
+<script src="data/taanit-1.js?v=5"></script>
+<script src="data/taanit-2.js?v=5"></script>
+<script src="data/taanit-3.js?v=5"></script>
+<script src="data/taanit-4.js?v=5"></script>
+<script src="data/taanit-5.js?v=5"></script>
+<script src="data/notebook-1.js?v=5"></script>
+<script src="data/notebook-2.js?v=5"></script>
+<script src="app.js?v=5"></script>
+</body>
+</html>
