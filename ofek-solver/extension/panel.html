@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>עוזר ליחידות לימוד</title>
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <header>
+    <h1>עוזר ליחידות לימוד</h1>
+    <p>פתחו את היחידה בלשונית הנוכחית ובחרו אפשרות.</p>
+  </header>
+
+  <section class="card">
+    <h2>1. קובץ בשביל Gemini</h2>
+    <p>מוריד את כל התוכן של העמוד, כולל מה שבתוך היחידה, לקובץ טקסט. מעלים אותו ל-Gemini עם הפרומפט.</p>
+    <button id="downloadBtn">⬇️ הורדת הקובץ</button>
+    <button id="copyPromptBtn" class="secondary">📋 העתקת הפרומפט</button>
+  </section>
+
+  <section class="card">
+    <h2>2. הסבר לשאלות בעמוד</h2>
+    <p>שולח את השאלות שבעמוד ל-Gemini ומציג כאן הסבר ותשובה לכל שאלה. את התשובות ממלאים ובודקים בעצמכם.</p>
+
+    <details id="keyBox">
+      <summary id="keySummary">הגדרת מפתח</summary>
+      <label for="keyInput">מפתח מ-Google AI Studio</label>
+      <input id="keyInput" type="password" placeholder="AIza..." autocomplete="off" dir="ltr">
+      <label for="modelSelect">מודל</label>
+      <select id="modelSelect" dir="ltr"></select>
+      <div class="row">
+        <button id="saveKeyBtn">שמירה</button>
+        <button id="clearKeyBtn" class="secondary">מחיקת המפתח</button>
+      </div>
+      <p class="hint">המפתח נשמר רק בדפדפן הזה ונשלח רק לשרת של Google. מקבלים מפתח בחינם ב-aistudio.google.com, בכפתור Get API key.</p>
+    </details>
+
+    <button id="helpBtn">✨ עזרה בעמוד הזה</button>
+  </section>
+
+  <div id="status" role="status"></div>
+  <div id="results"></div>
+
+  <script src="panel.js"></script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>תוסף לכרום: עוזר ליחידות לימוד דיגיטליות</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --secondary: #0ea5e9;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 2rem 1rem;
+        }
+        .container { max-width: 800px; margin: 0 auto; }
+        header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+            padding: 2rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.3);
+        }
+        header h1 { font-size: 2rem; margin-bottom: 0.5rem; }
+        header p { font-size: 1.1rem; opacity: 0.9; }
+        .step-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.75rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+        .step-badge {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            font-weight: bold;
+            padding: 0.25rem 0.85rem;
+            border-radius: 999px;
+            font-size: 0.9rem;
+            margin-bottom: 0.75rem;
+        }
+        h2 { font-size: 1.35rem; margin-bottom: 0.75rem; }
+        p { margin-bottom: 1rem; }
+        ol, ul { margin-right: 1.5rem; margin-bottom: 1rem; }
+        li { margin-bottom: 0.35rem; }
+        code {
+            background: #eef2ff;
+            padding: 0.1rem 0.35rem;
+            border-radius: 4px;
+            direction: ltr;
+            unicode-bidi: embed;
+        }
+        .btn {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            text-decoration: none;
+            padding: 0.7rem 1.3rem;
+            border-radius: 8px;
+            font-weight: 700;
+        }
+        .btn:hover { background: var(--primary-hover); }
+        .note {
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            color: #0369a1;
+            padding: 0.85rem;
+            border-radius: 8px;
+            font-size: 0.92rem;
+            margin-top: 0.75rem;
+        }
+        a { color: var(--primary); }
+        footer { text-align: center; color: var(--text-muted); font-size: 0.9rem; margin-top: 2rem; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>תוסף לכרום 🧩</h1>
+        <p>בלי קונסול ובלי F12: לוחצים על האייקון, והחלונית נפתחת בצד</p>
+    </header>
+
+    <div class="step-card">
+        <h2>מה התוסף עושה</h2>
+        <ul>
+            <li><strong>קובץ בשביל Gemini:</strong> מוריד את כל התוכן של היחידה (גם מה שבתוך המסגרת) לקובץ <code>unit-summary-for-gemini.txt</code>, כמו הפקודה ב<a href="./">מדריך הקונסול</a>.</li>
+            <li><strong>הסבר לשאלות בעמוד:</strong> עם מפתח מ-Google AI Studio, התוסף שולח את השאלות שבעמוד ל-Gemini ומציג בחלונית הסבר לכל שאלה ואת התשובה. התשובה מטושטשת עד שלוחצים עליה, כדי שאפשר יהיה לנסות קודם לבד. את התשובות ממלאים ולוחצים על "בדיקה" בעצמכם: התוסף לא נוגע ביחידה.</li>
+        </ul>
+        <div class="note">זה תוסף לא רשמי. הוא לא קשור לאתר של יחידות הלימוד ולא ל-Google.</div>
+    </div>
+
+    <div class="step-card">
+        <span class="step-badge">שלב 1</span>
+        <h2>הורדת התוסף</h2>
+        <p>מורידים את הקובץ ומחלצים אותו (קליק ימני ← "חלץ הכל"). מתקבלת תיקייה בשם <code>ofek-extension</code>.</p>
+        <a class="btn" href="ofek-extension.zip" download>⬇️ הורדת התוסף (zip)</a>
+        <div class="note">שימו את התיקייה במקום קבוע, למשל במסמכים. אם מוחקים אותה, התוסף מפסיק לעבוד.</div>
+    </div>
+
+    <div class="step-card">
+        <span class="step-badge">שלב 2</span>
+        <h2>התקנה בכרום</h2>
+        <ol>
+            <li>כותבים בשורת הכתובת <code>chrome://extensions</code> ולוחצים Enter.</li>
+            <li>מדליקים למעלה משמאל את <strong>Developer mode</strong> (מצב מפתח).</li>
+            <li>לוחצים <strong>Load unpacked</strong> (טעינת פריט לא ארוז) ובוחרים את התיקייה <code>ofek-extension</code>, זו שיש בתוכה את <code>manifest.json</code>.</li>
+            <li>לוחצים על סמל הפאזל 🧩 ליד שורת הכתובת ומצמידים 📌 את "עוזר ליחידות לימוד".</li>
+        </ol>
+        <div class="note">כרום יבקש הרשאה "לקרוא נתונים בכל האתרים". היא נחוצה כי היחידה נטענת בתוך מסגרת מאתר אחר. התוסף קורא את העמוד רק כשלוחצים על כפתור בחלונית.</div>
+    </div>
+
+    <div class="step-card">
+        <span class="step-badge">שלב 3</span>
+        <h2>מפתח מ-Google AI Studio (רק לאפשרות השנייה)</h2>
+        <ol>
+            <li>נכנסים ל-<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> עם חשבון Google.</li>
+            <li>לוחצים <strong>Create API key</strong> ומעתיקים את המפתח.</li>
+            <li>פותחים את התוסף, מדביקים את המפתח ב"הגדרת מפתח" ולוחצים "שמירה".</li>
+        </ol>
+        <div class="note">🔒 המפתח נשמר רק בדפדפן שלכם ונשלח רק לשרת של Google. לא משתפים אותו עם אף אחד. אם הוא דלף, מוחקים אותו ב-AI Studio ויוצרים חדש.</div>
+    </div>
+
+    <div class="step-card">
+        <span class="step-badge">שלב 4</span>
+        <h2>שימוש</h2>
+        <ol>
+            <li>פותחים את יחידת הלימוד ומחכים שהיא תיטען.</li>
+            <li>לוחצים על האייקון של התוסף. החלונית נפתחת בצד ונשארת פתוחה גם כשעובדים בעמוד.</li>
+            <li>בוחרים "הורדת הקובץ" או "עזרה בעמוד הזה". כשעוברים לעמוד הבא ביחידה, לוחצים שוב.</li>
+        </ol>
+    </div>
+
+    <div class="step-card">
+        <h2>עדכון התוסף</h2>
+        <p>מורידים שוב את ה-zip, מחליפים את התיקייה הישנה, ובדף <code>chrome://extensions</code> לוחצים על החץ המעגלי ↻ בכרטיס של התוסף.</p>
+    </div>
+
+    <footer>
+        <a href="./">← חזרה למדריך הקונסול</a>
+    </footer>
+</div>
+
+</body>
+</html>
