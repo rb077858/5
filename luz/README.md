@@ -55,7 +55,7 @@
 1. ב-Firebase: **Project settings → Service accounts → Generate new private key → Generate key**. יורד קובץ JSON.
 2. פותחים את הקובץ ב-Notepad (או בכל עורך טקסט) ומעתיקים **את כל התוכן**.
 3. ב-GitHub, במאגר `5`: **Settings → Secrets and variables → Actions → New repository secret**.
-   - Name: `FIREBASE_SERVICE_ACCOUNT`
+   - Name: `FIREBASE_SERVICE_ACCOUNT_5`
    - Secret: מדביקים את כל התוכן → **Add secret**.
 4. מוחקים את הקובץ שירד מהמחשב (הוא סודי).
 
@@ -87,7 +87,7 @@
 
 ## תקלות נפוצות
 - **"הדומיין לא מאושר" בכניסת מנהל** → שלב 3.3.
-- **בהגדרות כתוב "לא פעיל"** → ב-Actions בודקים שהריצה האחרונה הצליחה ושה-Secret קיים בשם המדויק `FIREBASE_SERVICE_ACCOUNT`.
+- **בהגדרות כתוב "לא פעיל"** → ב-Actions בודקים שהריצה האחרונה הצליחה ושה-Secret קיים בשם המדויק `FIREBASE_SERVICE_ACCOUNT_5`.
 - **תלמיד לא מקבל התראות** → בדף הניהול, בלשונית תלמידים, רואים אם ההתראות שלו פעילות, חסומות בדפדפן או כבויות.
 
 ## אילו כתובות לפתוח בסינון / DNS

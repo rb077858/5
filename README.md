@@ -12,6 +12,8 @@
 | [`luz/`](luz/) | [reembir.com/5/luz](https://reembir.com/5/luz) | מערכת שעות של כיתה ט' עם התראות לפני כל שיעור. הגדרה: [`luz/README.md`](luz/README.md) |
 | [`milim/`](milim/) | [reembir.com/5/milim](https://reembir.com/5/milim) | מחזור המלכים במילים. התחרות נסגרה ב‑10.10.26, ונשאר הסיכום: [`milim/README.md`](milim/README.md) |
 | [`bkiot/sikum/`](bkiot/sikum/) | [reembir.com/5/bkiot/sikum](https://reembir.com/5/bkiot/sikum) | סיכומי בקיאות במסכת תענית: סיכום מעוצב עם תרשימים, או סיכום למחברת עם מד כמות כתיבה והורדת PDF. פרטים: [`bkiot/sikum/README.md`](bkiot/sikum/README.md) |
+| [`cheder/`](cheder/) | [reembir.com/5/cheder](https://reembir.com/5/cheder) | תורנויות חדר: הסידור היומי של הניקיון בחדרים בפנימייה, כניסה עם Google. עבר מהמאגר b: [`cheder/README.md`](cheder/README.md) |
+| [`bchira/`](bchira/) | [reembir.com/5/bchira](https://reembir.com/5/bchira) | שותפים לחדר: שאלון ודירוג התאמה לבחירת שותפים, כניסה עם Google. עבר מהמאגר b: [`bchira/README.md`](bchira/README.md) |
 | [`ofek-solver/`](ofek-solver/) | [reembir.com/5/ofek-solver](https://reembir.com/5/ofek-solver) | מדריך להורדת התוכן של יחידת לימוד דיגיטלית לקובץ ושליחה ל‑Gemini. הפקודה בדף טוענת את `solver.js` ישירות מ‑GitHub |
 | [`admin/`](admin/) | [reembir.com/5/admin](https://reembir.com/5/admin) | **ניהול מרכזי** (כניסה עם Google, רק למנהל): משתמשים ואימותים, מי נכנס לכל אתר, הציטוטים וטבלת השיאים, ומערכת השעות |
 
@@ -20,7 +22,9 @@
 | קובץ / תיקייה | מה זה |
 |---|---|
 | [`account/`](account/) | **חשבון אחד לכל האתרים**: הרשמה בשם + טלפון, כניסה מעוד מכשיר, ניהול מכשירים ונעילת דף |
-| [`firestore.rules`](firestore.rules) | כללי האבטחה בשרת (פרויקט Firebase ‏`luz-class`). מדביקים אותם ב‑Firebase אחרי כל שינוי |
+| [`firestore.rules`](firestore.rules) | כללי האבטחה בשרת של כל האתרים (פרויקט Firebase ‏5). מפרסמים אחרי כל שינוי: Actions → "firebase move" → rules |
+| [`firebase/config.js`](firebase/config.js) | החיבור ל‑Firebase של שני האתרים שעברו מ‑b. ההגדרות עצמן ב‑`luz/firebase-config.js`, מקום אחד לכל האתר |
+| [`tools/firebase-move/`](tools/firebase-move/) | הכלי שהעתיק את הנתונים לפרויקט 5 (מ‑luz-class ומ‑b), בלי למחוק כלום |
 | [`.github/workflows/luz-notify.yml`](.github/workflows/luz-notify.yml) | שרת ההתראות של מערכת השעות, רץ ב‑GitHub Actions (`luz/sender/`) |
 | `luz/admin/` | דף הפניה: הניהול הישן של מערכת השעות עבר ל‑`admin/` |
 
