@@ -1055,7 +1055,7 @@ function renderStatus() {
   const el = $('#senderStatus'); if (!el) return;
   if (S.demo) { el.textContent = 'מצב תצוגה'; return; }
   const t = S.status?.beat?.toDate?.();
-  if (!t) { el.innerHTML = 'שרת ההתראות עוד לא רץ אף פעם. בדקו את השלב של GitHub Actions ב-SETUP.md.'; return; }
+  if (!t) { el.innerHTML = 'שרת ההתראות עוד לא רץ אף פעם. בדקו את השלב של GitHub Actions ב-luz/README.md.'; return; }
   const ago = Math.round((Date.now() - t) / 60000);
   const err = S.status.lastError ? `<div class="hint" style="color:var(--danger);direction:ltr;text-align:left">שגיאת שליחה אחרונה (${fmtTs(S.status.lastErrorAt)}): ${esc(S.status.lastError)}</div>` : '';
   el.innerHTML = (ago <= 3 ? `<span style="color:var(--ok)">● פעיל</span> · עדכון אחרון לפני ${ago || 'פחות מ־1'} דק׳${S.status.lastSent ? ` · התראה אחרונה: ${esc(S.status.lastSent)}` : ''}`

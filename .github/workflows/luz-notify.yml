@@ -1,6 +1,6 @@
 # שרת ההתראות של luz. כל ריצה נשארת פעילה כשעתיים ומפעילה את הבאה לפני שהיא נגמרת, כך שתמיד יש שרת פעיל.
 # הריצה השעתית היא רק גיבוי (GitHub מדלג על הרבה ממנה).
-# צריך רק Secret אחד בשם FIREBASE_SERVICE_ACCOUNT (ראו luz/SETUP.md).
+# צריך רק Secret אחד בשם FIREBASE_SERVICE_ACCOUNT (ראו luz/README.md).
 name: luz notifications
 
 on:
