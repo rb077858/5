@@ -12,15 +12,19 @@
   </header>
 
   <section class="card">
-    <h2>1. קובץ בשביל Gemini</h2>
-    <p>מוריד את כל התוכן של העמוד, כולל מה שבתוך היחידה, לקובץ טקסט. מעלים אותו ל-Gemini עם הפרומפט.</p>
-    <button id="downloadBtn">⬇️ הורדת הקובץ</button>
-    <button id="copyPromptBtn" class="secondary">📋 העתקת הפרומפט</button>
+    <h2>1. קובץ בשביל Gemini (בלי מפתח)</h2>
+    <p>מורידים קובץ עם התוכן של היחידה, ומעלים אותו ל-Gemini עם "פרומפט לתשובות". את התשובה של Gemini מדביקים בחלק 3, ושם מוצגות כל התשובות.</p>
+    <button id="downloadBtn">⬇️ העמוד הזה</button>
+    <button id="downloadAllBtn">⬇️ כל היחידה</button>
+    <label class="check"><input type="checkbox" id="collectBox"> לשמור לקובץ כל עמוד שאני עובר אליו</label>
+    <p class="hint">"כל היחידה" כולל את כל העמודים שהיחידה כבר טענה. אם חסרים עמודים, סמנו את התיבה, עברו על כל העמודים ואז הורידו שוב.</p>
+    <button id="copyAnswersPromptBtn">📋 פרומפט לתשובות</button>
+    <button id="copyPromptBtn" class="secondary">📋 פרומפט לסיכום</button>
   </section>
 
   <section class="card">
-    <h2>2. הסבר לשאלות בעמוד</h2>
-    <p>שולח את השאלות שבעמוד לבינה מלאכותית ומציג כאן הסבר ותשובה לכל שאלה. את התשובות ממלאים ובודקים בעצמכם.</p>
+    <h2>2. הסבר ותשובות</h2>
+    <p>שולח את השאלות לבינה מלאכותית ומציג כאן הסבר ותשובה לכל שאלה. את התשובות ממלאים ובודקים בעצמכם.</p>
 
     <label for="providerSelect">בינה מלאכותית</label>
     <select id="providerSelect">
@@ -50,10 +54,23 @@
     </div>
 
     <button id="helpBtn">✨ עזרה בעמוד הזה</button>
+    <button id="allBtn">📚 תשובות לכל היחידה</button>
+    <p class="hint">"כל היחידה" קורא את כל העמודים שהיחידה כבר טענה, וממשיך לאסוף לבד כל עמוד שאתם עוברים אליו.</p>
+  </section>
+
+  <section class="card">
+    <h2>3. הדבקת תשובה מ-Gemini</h2>
+    <p>ב-Gemini לוחצים על "העתקה" מתחת לתשובה, ומדביקים כאן את כל התשובה כמו שהיא.</p>
+    <textarea id="pasteBox" rows="5" placeholder="עמוד: 1&#10;שאלה: 1. ...&#10;הסבר: ...&#10;תשובה: ..."></textarea>
+    <button id="pasteBtn">📥 הצגת התשובות</button>
   </section>
 
   <div id="status" role="status"></div>
-  <button id="copyAnswersBtn" class="secondary" hidden>📋 העתקת כל התשובות</button>
+  <div id="unitBar" hidden>
+    <span id="unitCount"></span>
+    <button id="copyAnswersBtn" class="secondary">📋 העתקת כל התשובות</button>
+    <button id="clearBtn" class="secondary" title="ניקוי הרשימה">🗑</button>
+  </div>
   <div id="results"></div>
 
   <script src="providers.js"></script>
