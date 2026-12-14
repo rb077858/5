@@ -1,10 +1,6 @@
 // panel.js - החלונית של התוסף
-// שתי אפשרויות: הורדת קובץ בשביל Gemini, או הסבר ותשובה לכל שאלה בעמוד.
+// שתי אפשרויות: הורדת קובץ בשביל Gemini, או הסבר ותשובה לכל שאלה בעמוד (Gemini, Groq, OpenAI או Claude).
 // התוסף רק קורא את העמוד. הוא לא ממלא תשובות ולא לוחץ על כפתורים ביחידה.
-
-const API = "https://generativelanguage.googleapis.com/v1beta";
-const FALLBACK_MODEL = "gemini-3.8-flash";
-const MAX_CHARS = 120000;
 
 const GEMINI_PROMPT =
   "היי Gemini! צירפתי קובץ שחולץ מתוך יחידת לימוד דיגיטלית. אנא סכם עבורי את כל הנושאים המרכזיים, " +
@@ -115,112 +111,85 @@ $("copyPromptBtn").addEventListener("click", async () => {
   setStatus("✅ הפרומפט הועתק.", "ok");
 });
 
-// ---------- הגדרות: מפתח ומודל ----------
+// ---------- הגדרות: ספק, מפתח ומודל ----------
+// נשמר כך: provider = הספק שנבחר, keys/models = מפתח ומודל לכל ספק בנפרד
+
+async function getSettings() {
+  const st = await chrome.storage.local.get(["provider", "keys", "models", "apiKey", "model"]);
+  const keys = st.keys || {};
+  const models = st.models || {};
+  // מעבר מגרסה 1.x, שבה היה רק Gemini
+  if (st.apiKey && !keys.gemini) {
+    keys.gemini = st.apiKey;
+    if (st.model) models.gemini = st.model;
+    await chrome.storage.local.set({ keys, models });
+    await chrome.storage.local.remove(["apiKey", "model"]);
+  }
+  return { provider: PROVIDERS[st.provider] ? st.provider : "gemini", keys, models };
+}
 
 async function loadSettings() {
-  const { apiKey = "", model = "" } = await chrome.storage.local.get(["apiKey", "model"]);
-  $("keyInput").value = apiKey;
-  $("keySummary").textContent = apiKey ? "הגדרת מפתח (שמור ✓)" : "הגדרת מפתח";
-  $("keyBox").open = !apiKey;
-  await fillModels(apiKey, model);
+  const { provider, keys, models } = await getSettings();
+  const p = PROVIDERS[provider];
+  const key = keys[provider] || "";
+  $("providerSelect").value = provider;
+  $("keyLabel").textContent = p.keyName;
+  $("keyInput").placeholder = p.placeholder;
+  $("keyInput").value = key;
+  $("keyLink").href = p.keyUrl;
+  $("keyLink").textContent = new URL(p.keyUrl).host;
+  $("keyHint2").textContent = p.keyHint;
+  $("keySummary").textContent = key ? "מפתח ומודל (מפתח שמור ✓)" : "מפתח ומודל";
+  $("keyBox").open = !key;
+  await fillModels(provider, key, models[provider]);
 }
 
-async function fillModels(apiKey, selected) {
-  const sel = $("modelSelect");
-  let names = [];
-  if (apiKey) {
-    try {
-      const r = await fetch(`${API}/models?pageSize=200`, { headers: { "x-goog-api-key": apiKey } });
-      if (r.ok) {
-        const data = await r.json();
-        names = (data.models || [])
-          .filter((m) => (m.supportedGenerationMethods || []).includes("generateContent"))
-          .map((m) => m.name.replace(/^models\//, ""))
-          .filter((n) => n.startsWith("gemini") && !/(image|tts|audio|live|embedding)/.test(n));
-      }
-    } catch (_) { /* בלי רשת: נשארים עם ברירת המחדל */ }
+async function fillModels(provider, key, selected) {
+  const p = PROVIDERS[provider];
+  let list = [];
+  if (key) {
+    try { list = await p.listModels(key); } catch (_) { /* בלי רשת: נשארים עם ברירת המחדל */ }
   }
-  if (!names.length) names = [FALLBACK_MODEL];
-  const best =
-    (selected && names.includes(selected) && selected) ||
-    names.find((n) => /flash-latest$/.test(n)) ||
-    names.filter((n) => /flash$/.test(n)).sort().pop() ||
-    names[0];
-  sel.replaceChildren(...names.map((n) => new Option(n, n, false, n === best)));
+  let ids = list.map((m) => m.id).sort();
+  if (!ids.length) ids = [p.fallbackModel];
+  const best = (selected && ids.includes(selected) && selected) || p.pickDefault(list) || (ids.includes(p.fallbackModel) ? p.fallbackModel : ids[0]);
+  $("modelSelect").replaceChildren(...ids.map((n) => new Option(n, n, false, n === best)));
 }
+
+async function saveModelChoice() {
+  const { provider, models } = await getSettings();
+  models[provider] = $("modelSelect").value;
+  await chrome.storage.local.set({ models });
+}
+
+$("providerSelect").addEventListener("change", async () => {
+  await chrome.storage.local.set({ provider: $("providerSelect").value });
+  await loadSettings();
+  setStatus("");
+});
 
 $("saveKeyBtn").addEventListener("click", async () => {
-  const apiKey = $("keyInput").value.trim();
-  await chrome.storage.local.set({ apiKey, model: $("modelSelect").value });
+  const { provider, keys } = await getSettings();
+  const key = $("keyInput").value.trim();
+  if (key) keys[provider] = key; else delete keys[provider];
+  await chrome.storage.local.set({ keys });
   await loadSettings();
-  await chrome.storage.local.set({ model: $("modelSelect").value });
-  setStatus(apiKey ? "✅ המפתח נשמר." : "המפתח ריק.", apiKey ? "ok" : "err");
+  await saveModelChoice();
+  setStatus(key ? "✅ המפתח נשמר." : "המפתח ריק.", key ? "ok" : "err");
 });
 
 $("clearKeyBtn").addEventListener("click", async () => {
-  await chrome.storage.local.remove(["apiKey", "model"]);
+  const { provider, keys, models } = await getSettings();
+  delete keys[provider];
+  delete models[provider];
+  await chrome.storage.local.set({ keys, models });
   await loadSettings();
   setStatus("המפתח נמחק.", "ok");
 });
 
-$("modelSelect").addEventListener("change", () => chrome.storage.local.set({ model: $("modelSelect").value }));
+$("modelSelect").addEventListener("change", saveModelChoice);
 
 // ---------- אפשרות 2: הסבר ותשובה לכל שאלה ----------
-
-const HELP_PROMPT = `אתה מורה פרטי סבלני. לפניך התוכן של עמוד מתוך יחידת לימוד דיגיטלית, כולל השדות שבו.
-מצא את כל השאלות והתרגילים שבעמוד. לכל שאלה:
-- explanation: הסבר קצר וברור של הדרך לפתרון, כך שהתלמיד יבין ויוכל לפתור לבד שאלה דומה.
-- answer: התשובה הנכונה. בשאלה אמריקאית ציין את נוסח האפשרות הנכונה. בשאלה פתוחה תן תשובה לדוגמה.
-אם התלמיד כבר מילא תשובה, ציין ב-feedback אם היא נכונה ולמה.
-ב-summary כתוב בשניים-שלושה משפטים על מה העמוד.
-כתוב בעברית. אל תמציא שאלות שלא מופיעות בעמוד.`;
-
-const SCHEMA = {
-  type: "object",
-  properties: {
-    summary: { type: "string" },
-    questions: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          number: { type: "string" },
-          question: { type: "string" },
-          explanation: { type: "string" },
-          answer: { type: "string" },
-          feedback: { type: "string" },
-        },
-        required: ["question", "explanation", "answer"],
-      },
-    },
-  },
-  required: ["summary", "questions"],
-};
-
-async function askGemini(apiKey, model, pageText) {
-  const r = await fetch(`${API}/models/${encodeURIComponent(model)}:generateContent`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-    body: JSON.stringify({
-      contents: [{ role: "user", parts: [{ text: HELP_PROMPT + "\n\n=== תוכן העמוד ===\n" + pageText.slice(0, MAX_CHARS) }] }],
-      generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA },
-    }),
-  });
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok) {
-    const msg = data.error?.message || r.statusText;
-    if (r.status === 400 && /API key/i.test(msg)) throw new Error("המפתח לא תקין. בדקו אותו בהגדרות.");
-    if (r.status === 429) throw new Error("עברתם את מכסת הבקשות של המפתח. חכו דקה ונסו שוב.");
-    throw new Error(`Gemini החזיר שגיאה (${r.status}): ${msg}`);
-  }
-  const text = (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
-  if (!text) throw new Error("Gemini לא החזיר תשובה. נסו שוב.");
-  try {
-    return JSON.parse(text);
-  } catch (_) {
-    return { summary: text, questions: [] };
-  }
-}
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -230,6 +199,7 @@ function el(tag, cls, text) {
 }
 
 let lastResult = null;
+let lastTitle = "";
 
 function doneMessage(n) {
   return currentView() === "answers"
@@ -245,6 +215,7 @@ function render(result) {
   lastResult = result;
   const box = $("results");
   box.replaceChildren();
+  $("copyAnswersBtn").hidden = !(result.questions || []).length;
   if (currentView() === "answers") return renderAnswers(result, box);
   box.className = "";
   if (result.summary) box.append(el("div", "summary-box", result.summary));
@@ -288,11 +259,26 @@ function renderAnswers(result, box) {
   });
 }
 
+// כל התשובות כטקסט מסודר, להדבקה בוואטסאפ, במסמך או במצגת
+function answersText(result) {
+  const lines = [`תשובות${lastTitle ? " – " + lastTitle : ""}`, ""];
+  (result.questions || []).forEach((q, i) => {
+    lines.push(`${q.number || i + 1}. ${q.question}`, `תשובה: ${q.answer}`, "");
+  });
+  return lines.join("\n").trim();
+}
+
+$("copyAnswersBtn").addEventListener("click", async () => {
+  if (!lastResult) return;
+  await navigator.clipboard.writeText(answersText(lastResult));
+  setStatus(`✅ הועתקו ${(lastResult.questions || []).length} תשובות.`, "ok");
+});
+
 document.querySelectorAll('input[name="view"]').forEach((r) =>
   r.addEventListener("change", () => {
     chrome.storage.local.set({ view: currentView() });
     if (lastResult) {
-      render(lastResult); // מחליפים תצוגה בלי לשאול שוב את Gemini
+      render(lastResult); // מחליפים תצוגה בלי לשאול שוב את הבינה המלאכותית
       setStatus(doneMessage((lastResult.questions || []).length), "ok");
     }
   })
@@ -303,21 +289,22 @@ chrome.storage.local.get("view").then(({ view }) => {
 });
 
 $("helpBtn").addEventListener("click", async () => {
-  const { apiKey, model } = await chrome.storage.local.get(["apiKey", "model"]);
-  if (!apiKey) {
+  const { provider, keys, models } = await getSettings();
+  const p = PROVIDERS[provider];
+  if (!keys[provider]) {
     $("keyBox").open = true;
-    setStatus("קודם שמרו מפתח מ-Google AI Studio.", "err");
+    setStatus(`קודם שמרו ${p.keyName}.`, "err");
     return;
   }
   $("helpBtn").disabled = true;
   try {
     setStatus("אוסף את השאלות מהעמוד...");
-    const pageText = buildText(await extractTab());
-    setStatus("שואל את Gemini... (זה יכול לקחת כמה שניות)");
-    const result = await askGemini(apiKey, model || $("modelSelect").value || FALLBACK_MODEL, pageText);
+    const page = await extractTab();
+    setStatus(`שואל את ${p.name}... (זה יכול לקחת כמה שניות)`);
+    const result = await p.ask(keys[provider], models[provider] || $("modelSelect").value || p.fallbackModel, buildText(page));
+    lastTitle = page.tab.title || "";
     render(result);
-    const n = (result.questions || []).length;
-    setStatus(doneMessage(n), "ok");
+    setStatus(doneMessage((result.questions || []).length), "ok");
   } catch (e) {
     setStatus("❌ " + e.message, "err");
   } finally {

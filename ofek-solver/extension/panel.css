@@ -85,3 +85,6 @@ input, select {
 #results.answers-only .q { padding: 8px 10px; }
 #results.answers-only .q h3 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
 #results.answers-only .q .answer { font-size: 17px; font-weight: 700; margin: 0; }
+#copyAnswersBtn { width: 100%; margin-bottom: 10px; }
+.hint a { color: var(--primary); }
+#providerSelect { margin-bottom: 8px; }

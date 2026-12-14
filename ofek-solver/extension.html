@@ -99,8 +99,9 @@
         <h2>מה התוסף עושה</h2>
         <ul>
             <li><strong>קובץ בשביל Gemini:</strong> מוריד את כל התוכן של היחידה (גם מה שבתוך המסגרת) לקובץ <code>unit-summary-for-gemini.txt</code>, כמו הפקודה ב<a href="./">מדריך הקונסול</a>.</li>
-            <li><strong>הסבר לשאלות בעמוד:</strong> עם מפתח מ-Google AI Studio, התוסף שולח את השאלות שבעמוד ל-Gemini ומציג בחלונית הסבר לכל שאלה ואת התשובה. התשובה מטושטשת עד שלוחצים עליה, כדי שאפשר יהיה לנסות קודם לבד. את התשובות ממלאים ולוחצים על "בדיקה" בעצמכם: התוסף לא נוגע ביחידה.</li>
-            <li><strong>רק תשובות (למורה):</strong> בוחרים בחלונית "רק תשובות", ומקבלים רשימה קצרה של כל השאלות בעמוד עם התשובות גלויות, בלי הסברים. נוח להצגה על המקרן אחרי שפותרים עם הכיתה. אפשר לעבור בין התצוגות בלי לשלוח שוב ל-Gemini.</li>
+            <li><strong>הסבר לשאלות בעמוד:</strong> עם מפתח של Gemini, ‏Groq, ‏OpenAI או Claude (בוחרים בחלונית), התוסף שולח את השאלות שבעמוד לבינה המלאכותית ומציג בחלונית הסבר לכל שאלה ואת התשובה. התשובה מטושטשת עד שלוחצים עליה, כדי שאפשר יהיה לנסות קודם לבד. את התשובות ממלאים ולוחצים על "בדיקה" בעצמכם: התוסף לא נוגע ביחידה.</li>
+            <li><strong>רק תשובות (למורה):</strong> בוחרים בחלונית "רק תשובות", ומקבלים רשימה קצרה של כל השאלות בעמוד עם התשובות גלויות, בלי הסברים. נוח להצגה על המקרן אחרי שפותרים עם הכיתה. אפשר לעבור בין התצוגות בלי לשלוח שוב.</li>
+            <li><strong>העתקת כל התשובות:</strong> כפתור שמעתיק את כל השאלות והתשובות כטקסט מסודר, להדבקה בוואטסאפ, במסמך או במצגת.</li>
         </ul>
         <div class="note">זה תוסף לא רשמי. הוא לא קשור לאתר של יחידות הלימוד ולא ל-Google.</div>
     </div>
@@ -127,13 +128,16 @@
 
     <div class="step-card">
         <span class="step-badge">שלב 3</span>
-        <h2>מפתח מ-Google AI Studio (רק לאפשרות השנייה)</h2>
-        <ol>
-            <li>נכנסים ל-<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> עם חשבון Google.</li>
-            <li>לוחצים <strong>Create API key</strong> ומעתיקים את המפתח.</li>
-            <li>פותחים את התוסף, מדביקים את המפתח ב"הגדרת מפתח" ולוחצים "שמירה".</li>
-        </ol>
-        <div class="note">🔒 המפתח נשמר רק בדפדפן שלכם ונשלח רק לשרת של Google. לא משתפים אותו עם אף אחד. אם הוא דלף, מוחקים אותו ב-AI Studio ויוצרים חדש.</div>
+        <h2>מפתח לבינה מלאכותית (רק לאפשרות השנייה)</h2>
+        <p>בוחרים בחלונית ספק, מדביקים מפתח ב"מפתח ומודל" ולוחצים "שמירה". אפשר לשמור מפתח לכמה ספקים ולעבור ביניהם.</p>
+        <ul>
+            <li><strong>Gemini</strong> (בחינם): <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> ← Create API key.</li>
+            <li><strong>Groq</strong> (יש מכסה חינמית): <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> ← Create API Key.</li>
+            <li><strong>OpenAI</strong> (בתשלום לפי שימוש): <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a>. זה לא אותו דבר כמו מנוי ChatGPT Plus: צריך להטעין קרדיט בנפרד.</li>
+            <li><strong>Claude</strong> (בתשלום לפי שימוש): <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com/settings/keys</a>. גם כאן, מנוי Claude Pro לא כולל שימוש ב-API.</li>
+        </ul>
+        <p>התוסף בוחר מודל מתאים לבד, ואפשר להחליף אותו ברשימה "מודל".</p>
+        <div class="note">🔒 המפתח נשמר רק בדפדפן שלכם ונשלח רק לשרת של הספק שבחרתם. לא משתפים אותו עם אף אחד. אם הוא דלף, מוחקים אותו באתר של הספק ויוצרים חדש.</div>
     </div>
 
     <div class="step-card">

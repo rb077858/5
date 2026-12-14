@@ -20,19 +20,28 @@
 
   <section class="card">
     <h2>2. הסבר לשאלות בעמוד</h2>
-    <p>שולח את השאלות שבעמוד ל-Gemini ומציג כאן הסבר ותשובה לכל שאלה. את התשובות ממלאים ובודקים בעצמכם.</p>
+    <p>שולח את השאלות שבעמוד לבינה מלאכותית ומציג כאן הסבר ותשובה לכל שאלה. את התשובות ממלאים ובודקים בעצמכם.</p>
+
+    <label for="providerSelect">בינה מלאכותית</label>
+    <select id="providerSelect">
+      <option value="gemini">Gemini (Google)</option>
+      <option value="groq">Groq</option>
+      <option value="openai">OpenAI (ChatGPT)</option>
+      <option value="anthropic">Claude (Anthropic)</option>
+    </select>
 
     <details id="keyBox">
-      <summary id="keySummary">הגדרת מפתח</summary>
-      <label for="keyInput">מפתח מ-Google AI Studio</label>
-      <input id="keyInput" type="password" placeholder="AIza..." autocomplete="off" dir="ltr">
+      <summary id="keySummary">הגדרות</summary>
+      <label for="keyInput" id="keyLabel">מפתח</label>
+      <input id="keyInput" type="password" autocomplete="off" dir="ltr">
       <label for="modelSelect">מודל</label>
       <select id="modelSelect" dir="ltr"></select>
       <div class="row">
         <button id="saveKeyBtn">שמירה</button>
         <button id="clearKeyBtn" class="secondary">מחיקת המפתח</button>
       </div>
-      <p class="hint">המפתח נשמר רק בדפדפן הזה ונשלח רק לשרת של Google. מקבלים מפתח בחינם ב-aistudio.google.com, בכפתור Get API key.</p>
+      <p class="hint">מקבלים מפתח ב-<a id="keyLink" target="_blank" rel="noopener"></a>. <span id="keyHint2"></span>
+        המפתח נשמר רק בדפדפן הזה ונשלח רק לשרת של הספק שבחרתם.</p>
     </details>
 
     <div class="view" role="radiogroup" aria-label="תצוגה">
@@ -44,8 +53,10 @@
   </section>
 
   <div id="status" role="status"></div>
+  <button id="copyAnswersBtn" class="secondary" hidden>📋 העתקת כל התשובות</button>
   <div id="results"></div>
 
+  <script src="providers.js"></script>
   <script src="panel.js"></script>
 </body>
 </html>
