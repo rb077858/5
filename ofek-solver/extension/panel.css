@@ -85,6 +85,20 @@ input, select {
 #results.answers-only .q { padding: 8px 10px; }
 #results.answers-only .q h3 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
 #results.answers-only .q .answer { font-size: 17px; font-weight: 700; margin: 0; }
-#copyAnswersBtn { width: 100%; margin-bottom: 10px; }
+#unitBar { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+#unitBar[hidden] { display: none; }
+#unitCount { flex: 1; font-weight: 700; color: var(--muted); }
+.page-title { font-size: 15px; margin: 14px 0 6px; color: var(--primary); border-bottom: 2px solid #e0e7ff; padding-bottom: 2px; }
 .hint a { color: var(--primary); }
 #providerSelect { margin-bottom: 8px; }
+textarea {
+  width: 100%;
+  padding: 7px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  resize: vertical;
+  margin-bottom: 6px;
+}
+label.check { display: flex; align-items: center; gap: 6px; font-weight: 600; margin: 8px 0 0; cursor: pointer; }
+label.check input { width: auto; }

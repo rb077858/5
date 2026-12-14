@@ -11,6 +11,7 @@ const HELP_PROMPT = `אתה מורה פרטי סבלני. לפניך התוכן 
 - explanation: הסבר קצר וברור של הדרך לפתרון, כך שהתלמיד יבין ויוכל לפתור לבד שאלה דומה.
 - answer: התשובה הנכונה. בשאלה אמריקאית ציין את נוסח האפשרות הנכונה. בשאלה פתוחה תן תשובה לדוגמה.
 - feedback: אם התלמיד כבר מילא תשובה, האם היא נכונה ולמה. אם לא מילא, מחרוזת ריקה.
+- page: באיזה עמוד או חלק של היחידה השאלה מופיעה (מספר או כותרת), אם אפשר לדעת; אחרת מחרוזת ריקה.
 ב-summary כתוב בשניים-שלושה משפטים על מה העמוד.
 כתוב בעברית. אל תמציא שאלות שלא מופיעות בעמוד.`;
 
@@ -19,12 +20,13 @@ const QUESTION_SCHEMA = {
   type: "object",
   properties: {
     number: { type: "string" },
+    page: { type: "string" },
     question: { type: "string" },
     explanation: { type: "string" },
     answer: { type: "string" },
     feedback: { type: "string" },
   },
-  required: ["number", "question", "explanation", "answer", "feedback"],
+  required: ["number", "page", "question", "explanation", "answer", "feedback"],
   additionalProperties: false,
 };
 const SCHEMA = {
@@ -48,8 +50,11 @@ function geminiSchema(s) {
   return s;
 }
 
-function userText(pageText) {
-  return HELP_PROMPT + "\n\n=== תוכן העמוד ===\n" + pageText.slice(0, MAX_CHARS);
+const WHOLE_UNIT_NOTE = `שים לב: התוכן הזה הוא כל היחידה, כולל עמודים שלא מוצגים כרגע. הוא יכול לכלול כמה עמודים,
+ובהם גם טקסט של תפריטים או הוראות. החזר את כל השאלות מכל העמודים, לפי הסדר, ומלא את page לכל שאלה.`;
+
+function userText(pageText, whole) {
+  return HELP_PROMPT + (whole ? "\n" + WHOLE_UNIT_NOTE : "") + "\n\n=== תוכן העמוד ===\n" + pageText.slice(0, MAX_CHARS);
 }
 
 function parseJson(text) {
@@ -108,14 +113,14 @@ const PROVIDERS = {
       const ids = models.map((m) => m.id);
       return ids.find((n) => /flash-latest$/.test(n)) || ids.filter((n) => /flash$/.test(n)).sort().pop();
     },
-    async ask(key, model, pageText) {
+    async ask(key, model, pageText, whole) {
       const r = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": key },
           body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: userText(pageText) }] }],
+            contents: [{ role: "user", parts: [{ text: userText(pageText, whole) }] }],
             generationConfig: { responseMimeType: "application/json", responseSchema: geminiSchema(SCHEMA) },
           }),
         }
@@ -145,9 +150,9 @@ const PROVIDERS = {
       const ids = models.map((m) => m.id);
       return ["openai/gpt-oss-120b", "llama-3.3-70b-versatile"].find((n) => ids.includes(n));
     },
-    async ask(key, model, pageText) {
+    async ask(key, model, pageText, whole) {
       // json_object עובד בכל המודלים של Groq. הסכמה כתובה בהודעה עצמה.
-      return openAiCompatible("https://api.groq.com/openai/v1/chat/completions", "Groq", key, model, pageText, {
+      return openAiCompatible("https://api.groq.com/openai/v1/chat/completions", "Groq", key, model, pageText, whole, {
         type: "json_object",
       });
     },
@@ -169,8 +174,8 @@ const PROVIDERS = {
     pickDefault(models) {
       return newest(models, /^gpt-[\d.]+-mini$/) || newest(models, /^gpt-[\d.]+$/);
     },
-    async ask(key, model, pageText) {
-      return openAiCompatible("https://api.openai.com/v1/chat/completions", "OpenAI", key, model, pageText, {
+    async ask(key, model, pageText, whole) {
+      return openAiCompatible("https://api.openai.com/v1/chat/completions", "OpenAI", key, model, pageText, whole, {
         type: "json_schema",
         json_schema: { name: "unit_help", strict: true, schema: SCHEMA },
       });
@@ -201,7 +206,7 @@ const PROVIDERS = {
     pickDefault(models) {
       return models.some((m) => m.id === "claude-opus-5-5") ? "claude-opus-5-5" : undefined;
     },
-    async ask(key, model, pageText) {
+    async ask(key, model, pageText, whole) {
       // במודלים האלה, אם מסנן הבטיחות דוחה את הבקשה, השרת מריץ אותה שוב על מודל אחר
       const withFallback = ["claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5"].includes(model);
       const headers = { "Content-Type": "application/json", ...this.headers(key) };
@@ -209,7 +214,7 @@ const PROVIDERS = {
       const body = {
         model,
         max_tokens: 16000,
-        messages: [{ role: "user", content: userText(pageText) }],
+        messages: [{ role: "user", content: userText(pageText, whole) }],
         output_config: { format: { type: "json_schema", schema: SCHEMA } },
       };
       if (withFallback) body.fallbacks = "default";
@@ -226,7 +231,7 @@ const PROVIDERS = {
 };
 
 // OpenAI ו-Groq משתמשים באותו פורמט של chat completions
-async function openAiCompatible(url, name, key, model, pageText, responseFormat) {
+async function openAiCompatible(url, name, key, model, pageText, whole, responseFormat) {
   const r = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
@@ -237,9 +242,9 @@ async function openAiCompatible(url, name, key, model, pageText, responseFormat)
           role: "system",
           content:
             "Respond only with JSON in this exact shape: " +
-            '{"summary": string, "questions": [{"number": string, "question": string, "explanation": string, "answer": string, "feedback": string}]}',
+            '{"summary": string, "questions": [{"number": string, "page": string, "question": string, "explanation": string, "answer": string, "feedback": string}]}',
         },
-        { role: "user", content: userText(pageText) },
+        { role: "user", content: userText(pageText, whole) },
       ],
       response_format: responseFormat,
     }),

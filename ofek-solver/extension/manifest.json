@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "עוזר ליחידות לימוד דיגיטליות (לא רשמי)",
   "short_name": "עוזר יחידות",
-  "version": "1.2.0",
+  "version": "1.4.0",
   "description": "מוריד את תוכן יחידת הלימוד לקובץ, או מציג הסבר ותשובה לכל שאלה בעזרת Gemini, ‏Groq, ‏OpenAI או Claude.",
   "permissions": ["scripting", "storage", "sidePanel", "activeTab"],
   "host_permissions": ["<all_urls>"],
