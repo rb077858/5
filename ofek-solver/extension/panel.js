@@ -229,9 +229,24 @@ function el(tag, cls, text) {
   return e;
 }
 
+let lastResult = null;
+
+function doneMessage(n) {
+  return currentView() === "answers"
+    ? `✅ נמצאו ${n} שאלות.`
+    : `✅ נמצאו ${n} שאלות. לחצו על תשובה מטושטשת כדי לראות אותה.`;
+}
+
+function currentView() {
+  return document.querySelector('input[name="view"]:checked').value;
+}
+
 function render(result) {
+  lastResult = result;
   const box = $("results");
   box.replaceChildren();
+  if (currentView() === "answers") return renderAnswers(result, box);
+  box.className = "";
   if (result.summary) box.append(el("div", "summary-box", result.summary));
   (result.questions || []).forEach((q, i) => {
     const card = el("div", "q");
@@ -257,6 +272,36 @@ function render(result) {
   }
 }
 
+// תצוגת "רק תשובות": שאלה ותשובה גלויה, בלי הסברים, בשביל מורה שמציג את הפתרונות לכיתה
+function renderAnswers(result, box) {
+  box.className = "answers-only";
+  const qs = result.questions || [];
+  if (!qs.length) {
+    box.append(el("div", "summary-box", "לא נמצאו שאלות בעמוד הזה."));
+    return;
+  }
+  qs.forEach((q, i) => {
+    const card = el("div", "q");
+    card.append(el("h3", "", `${q.number || i + 1}. ${q.question}`));
+    card.append(el("div", "answer", q.answer));
+    box.append(card);
+  });
+}
+
+document.querySelectorAll('input[name="view"]').forEach((r) =>
+  r.addEventListener("change", () => {
+    chrome.storage.local.set({ view: currentView() });
+    if (lastResult) {
+      render(lastResult); // מחליפים תצוגה בלי לשאול שוב את Gemini
+      setStatus(doneMessage((lastResult.questions || []).length), "ok");
+    }
+  })
+);
+
+chrome.storage.local.get("view").then(({ view }) => {
+  if (view === "answers") document.querySelector('input[name="view"][value="answers"]').checked = true;
+});
+
 $("helpBtn").addEventListener("click", async () => {
   const { apiKey, model } = await chrome.storage.local.get(["apiKey", "model"]);
   if (!apiKey) {
@@ -272,7 +317,7 @@ $("helpBtn").addEventListener("click", async () => {
     const result = await askGemini(apiKey, model || $("modelSelect").value || FALLBACK_MODEL, pageText);
     render(result);
     const n = (result.questions || []).length;
-    setStatus(`✅ נמצאו ${n} שאלות. לחצו על תשובה מטושטשת כדי לראות אותה.`, "ok");
+    setStatus(doneMessage(n), "ok");
   } catch (e) {
     setStatus("❌ " + e.message, "err");
   } finally {

@@ -78,3 +78,10 @@ input, select {
 }
 .q .answer.hidden { filter: blur(5px); cursor: pointer; user-select: none; }
 .q .label { font-weight: 700; }
+.view { display: flex; gap: 12px; margin-bottom: 8px; }
+.view label { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; margin: 0; cursor: pointer; }
+.view input { width: auto; }
+/* תצוגת "רק תשובות": רשימה קצרה וגדולה, נוחה להצגה על המקרן */
+#results.answers-only .q { padding: 8px 10px; }
+#results.answers-only .q h3 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+#results.answers-only .q .answer { font-size: 17px; font-weight: 700; margin: 0; }
