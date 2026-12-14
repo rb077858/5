@@ -1,0 +1,48 @@
+# העברת הנתונים לפרויקט Firebase החדש (5). מריצים ידנית: Actions → "firebase move" → Run workflow.
+# check = רק סופר מה יש בכל פרויקט, בלי לכתוב.  copy = מעתיק ובודק.  final-copy = העתקה אחרונה לפני שהאתרים עוברים, ואחריה אי אפשר להעתיק שוב.
+# rules = מפרסם את firestore.rules לפרויקט החדש.
+# הפרויקטים הישנים (luz-class ו-reembir-b) רק נקראים. שום דבר לא נמחק. פרטים: tools/firebase-move/move.mjs
+name: firebase move
+
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        description: 'מה לעשות'
+        type: choice
+        options: [check, copy, final-copy, rules]
+        default: check
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-move
+  cancel-in-progress: false
+
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/firebase-move
+            firestore.rules
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install
+        run: npm install --prefix tools/firebase-move --no-audit --no-fund
+
+      - name: Run
+        env:
+          STEP: ${{ inputs.step }}
+          SA_LUZ: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SA_B: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_B }}
+          SA_5: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_5 }}
+        run: node tools/firebase-move/move.mjs
