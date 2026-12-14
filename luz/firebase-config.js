@@ -1,5 +1,5 @@
 // ⚙️ הגדרות Firebase — זה הקובץ היחיד שצריך לערוך (אפשר ישירות באתר של GitHub).
-// ההסבר המלא נמצא ב-SETUP.md.
+// ההסבר המלא נמצא ב-README.md.
 //
 // 1) הדביקו כאן את האובייקט firebaseConfig מתוך Firebase Console → Project settings → Your apps.
 // 2) הדביקו את ה-Key pair מתוך Project settings → Cloud Messaging → Web Push certificates.
