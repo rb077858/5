@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "עוזר ליחידות לימוד דיגיטליות (לא רשמי)",
+  "short_name": "עוזר יחידות",
+  "version": "1.4.0",
+  "description": "מוריד את תוכן יחידת הלימוד לקובץ, או מציג הסבר ותשובה לכל שאלה בעזרת Gemini, ‏Groq, ‏OpenAI או Claude.",
+  "permissions": ["scripting", "storage", "sidePanel", "activeTab"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "side_panel": { "default_path": "panel.html" },
+  "action": {
+    "default_title": "עוזר ליחידות לימוד",
+    "default_icon": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" }
+  },
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" }
+}

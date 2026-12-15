@@ -14,7 +14,7 @@
 | [`bkiot/sikum/`](bkiot/sikum/) | [reembir.com/5/bkiot/sikum](https://reembir.com/5/bkiot/sikum) | סיכומי בקיאות במסכת תענית: סיכום מעוצב עם תרשימים, או סיכום למחברת עם מד כמות כתיבה והורדת PDF. פרטים: [`bkiot/sikum/README.md`](bkiot/sikum/README.md) |
 | [`cheder/`](cheder/) | [reembir.com/5/cheder](https://reembir.com/5/cheder) | תורנויות חדר: הסידור היומי של הניקיון בחדרים בפנימייה, כניסה עם Google. עבר מהמאגר b: [`cheder/README.md`](cheder/README.md) |
 | [`bchira/`](bchira/) | [reembir.com/5/bchira](https://reembir.com/5/bchira) | שותפים לחדר: שאלון ודירוג התאמה לבחירת שותפים, כניסה עם Google. עבר מהמאגר b: [`bchira/README.md`](bchira/README.md) |
-| [`ofek-solver/`](ofek-solver/) | [reembir.com/5/ofek-solver](https://reembir.com/5/ofek-solver) | מדריך להורדת התוכן של יחידת לימוד דיגיטלית לקובץ ושליחה ל‑Gemini. הפקודה בדף טוענת את `solver.js` ישירות מ‑GitHub |
+| [`ofek-solver/`](ofek-solver/) | [reembir.com/5/ofek-solver](https://reembir.com/5/ofek-solver) | מדריך להורדת התוכן של יחידת לימוד דיגיטלית לקובץ ושליחה ל‑Gemini. הפקודה בדף טוענת את `solver.js` ישירות מ‑GitHub. יש גם תוסף לכרום (`extension/`, הוראות ב‑[`extension.html`](ofek-solver/extension.html)): הורדת הקובץ, או הסבר ותשובה לכל שאלה בעזרת מפתח של Gemini, ‏Groq, ‏OpenAI או Claude, תשובות לכל היחידה (גם עמודים שנאספים בזמן המעבר ביניהם), תצוגת "רק תשובות" למורה והעתקה של כל התשובות. בלי מפתח: קובץ של כל היחידה, פרומפט שמבקש מ‑Gemini תשובה בפורמט קבוע, והדבקה של התשובה חזרה בתוסף התוסף רק קורא את העמוד ולא ממלא תשובות |
 | [`admin/`](admin/) | [reembir.com/5/admin](https://reembir.com/5/admin) | **ניהול מרכזי** (כניסה עם Google, רק למנהל): משתמשים ואימותים, מי נכנס לכל אתר, הציטוטים וטבלת השיאים, ומערכת השעות |
 
 ## חלקים משותפים
@@ -51,4 +51,9 @@
 - **לא משנים שם של תיקייה** בלי להשאיר דף הפניה בכתובת הישנה (כמו `luz/admin/`). יש קישורים ששותפו, אפליקציה מותקנת ושירות התראות שתלויים בכתובות.
   במיוחד `luz/` (ההתראות רשומות לכתובת שלה) ו‑`ofek-solver/` (הפקודה שאנשים מדביקים טוענת קובץ לפי הנתיב).
 - **`?v=` בקישורים לקבצים**: מעלים את המספר כשמשנים קובץ, כדי שהדפדפנים לא ישתמשו בגרסה הישנה מהמטמון.
+- **התוסף לכרום**: אחרי כל שינוי ב‑`ofek-solver/extension/` מעלים את `version` ב‑`manifest.json` ובונים מחדש את ה‑zip שמורידים מהאתר:
+  ```bash
+  cd ofek-solver && rm -rf /tmp/pkg && mkdir -p /tmp/pkg && cp -r extension /tmp/pkg/ofek-extension \
+    && rm -f ofek-extension.zip && (cd /tmp/pkg && zip -qrX "$OLDPWD/ofek-extension.zip" ofek-extension)
+  ```
 - **פרטיות**: המאגר ציבורי. בלי צ'אטים, מספרי טלפון או שמות מלאים (הציטוטים נשמרים רק בשרת, ו‑`quotes/quotes.json` לא נכנס למאגר).

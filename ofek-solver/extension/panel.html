@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>עוזר ליחידות לימוד</title>
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <header>
+    <h1>עוזר ליחידות לימוד</h1>
+    <p>פתחו את היחידה בלשונית הנוכחית ובחרו אפשרות.</p>
+  </header>
+
+  <section class="card">
+    <h2>1. קובץ בשביל Gemini (בלי מפתח)</h2>
+    <p>מורידים קובץ עם התוכן של היחידה, ומעלים אותו ל-Gemini עם "פרומפט לתשובות". את התשובה של Gemini מדביקים בחלק 3, ושם מוצגות כל התשובות.</p>
+    <button id="downloadBtn">⬇️ העמוד הזה</button>
+    <button id="downloadAllBtn">⬇️ כל היחידה</button>
+    <label class="check"><input type="checkbox" id="collectBox"> לשמור לקובץ כל עמוד שאני עובר אליו</label>
+    <p class="hint">"כל היחידה" כולל את כל העמודים שהיחידה כבר טענה. אם חסרים עמודים, סמנו את התיבה, עברו על כל העמודים ואז הורידו שוב.</p>
+    <button id="copyAnswersPromptBtn">📋 פרומפט לתשובות</button>
+    <button id="copyPromptBtn" class="secondary">📋 פרומפט לסיכום</button>
+  </section>
+
+  <section class="card">
+    <h2>2. הסבר ותשובות</h2>
+    <p>שולח את השאלות לבינה מלאכותית ומציג כאן הסבר ותשובה לכל שאלה. את התשובות ממלאים ובודקים בעצמכם.</p>
+
+    <label for="providerSelect">בינה מלאכותית</label>
+    <select id="providerSelect">
+      <option value="gemini">Gemini (Google)</option>
+      <option value="groq">Groq</option>
+      <option value="openai">OpenAI (ChatGPT)</option>
+      <option value="anthropic">Claude (Anthropic)</option>
+    </select>
+
+    <details id="keyBox">
+      <summary id="keySummary">הגדרות</summary>
+      <label for="keyInput" id="keyLabel">מפתח</label>
+      <input id="keyInput" type="password" autocomplete="off" dir="ltr">
+      <label for="modelSelect">מודל</label>
+      <select id="modelSelect" dir="ltr"></select>
+      <div class="row">
+        <button id="saveKeyBtn">שמירה</button>
+        <button id="clearKeyBtn" class="secondary">מחיקת המפתח</button>
+      </div>
+      <p class="hint">מקבלים מפתח ב-<a id="keyLink" target="_blank" rel="noopener"></a>. <span id="keyHint2"></span>
+        המפתח נשמר רק בדפדפן הזה ונשלח רק לשרת של הספק שבחרתם.</p>
+    </details>
+
+    <div class="view" role="radiogroup" aria-label="תצוגה">
+      <label><input type="radio" name="view" value="full" checked> הסבר מלא</label>
+      <label><input type="radio" name="view" value="answers"> רק תשובות (למורה)</label>
+    </div>
+
+    <button id="helpBtn">✨ עזרה בעמוד הזה</button>
+    <button id="allBtn">📚 תשובות לכל היחידה</button>
+    <p class="hint">"כל היחידה" קורא את כל העמודים שהיחידה כבר טענה, וממשיך לאסוף לבד כל עמוד שאתם עוברים אליו.</p>
+  </section>
+
+  <section class="card">
+    <h2>3. הדבקת תשובה מ-Gemini</h2>
+    <p>ב-Gemini לוחצים על "העתקה" מתחת לתשובה, ומדביקים כאן את כל התשובה כמו שהיא.</p>
+    <textarea id="pasteBox" rows="5" placeholder="עמוד: 1&#10;שאלה: 1. ...&#10;הסבר: ...&#10;תשובה: ..."></textarea>
+    <button id="pasteBtn">📥 הצגת התשובות</button>
+  </section>
+
+  <div id="status" role="status"></div>
+  <div id="unitBar" hidden>
+    <span id="unitCount"></span>
+    <button id="copyAnswersBtn" class="secondary">📋 העתקת כל התשובות</button>
+    <button id="clearBtn" class="secondary" title="ניקוי הרשימה">🗑</button>
+  </div>
+  <div id="results"></div>
+
+  <script src="providers.js"></script>
+  <script src="panel.js"></script>
+</body>
+</html>
