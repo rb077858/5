@@ -274,7 +274,7 @@ export function computeStats(history, ids) {
 }
 
 // כוונון: today = כמה חשוב איזון בתוך אותו יום, turn/again = תור לכל משימה, noise = כמה אקראיות
-export const TUNE = { today: 70, turn: 40, again: 250, noise: 90 };
+export const TUNE = { today: 70, turn: 40, again: 250, noise: 90, idle: 25, streak: 60 };
 export function assignTasks({ tasks, present, history = [], key, keep = {} }) {
   const assign = {};
   if (!present.length) return assign;
@@ -288,6 +288,16 @@ export function assignTasks({ tasks, present, history = [], key, keep = {} }) {
   const lastOcc = {};
   for (const h of past) for (const t of h.tasks || []) if (!lastOcc[t] || h.date > lastOcc[t]) lastOcc[t] = h.date;
   const did = (id, t) => st[id].tasks[t] || 0;
+  // ימים של "רק מיטה": כמה היו לכל אחד, וכמה ברצף עד היום - כדי שלא ייראה שמישהו "מתחמק"
+  const idle = {}, streak = {};
+  for (const id of present) { idle[id] = 0; streak[id] = 0; }
+  const workDays = past.filter(h => (h.tasks || []).length).sort((a, b) => a.date.localeCompare(b.date));
+  for (const h of workDays) for (const id of present) {
+    if (!(h.present || []).includes(id)) continue;
+    const worked = Object.values(h.assign || {}).includes(id);
+    if (worked) streak[id] = 0; else { idle[id]++; streak[id]++; }
+  }
+  const minIdle = Math.min(...present.map(id => idle[id]));
 
   for (const t of tasks) {
     const id = keep[t];
@@ -312,7 +322,9 @@ export function assignTasks({ tasks, present, history = [], key, keep = {} }) {
         - (s.last[t] ? Math.min(daysBetween(s.last[t], key), 60) : 60) / 10
         // אקראיות קבועה לכל יום (כל המכשירים מחשבים אותו דבר), כדי שהחלוקה לא תהיה צפויה
         + (hash(`${key}|${t}|${id}`) % 1000) / 1000 * TUNE.noise
-        + (spareWasher && id === washer ? 1e6 : 0);
+        + (spareWasher && id === washer ? 1e6 : 0)
+        // מי שהיה לו "רק מיטה" יותר פעמים, ובמיוחד אתמול - מקבל משימה קודם
+        - (today[id] === 0 ? (idle[id] - minIdle) * TUNE.idle + streak[id] * TUNE.streak : 0);
       if (score < bestScore) { bestScore = score; best = id; }
     }
     assign[t] = best;

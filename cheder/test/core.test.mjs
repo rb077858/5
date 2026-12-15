@@ -156,6 +156,22 @@ for (const n of [3, 4]) {
   eq("still balanced", (Math.max(...loads) - Math.min(...loads)) / Math.max(...loads) <= 0.1, true);
 }
 
+// "רק מיטה": מתחלק שווה, ובלי רצפים ארוכים
+for (const n of [4, 6]) {
+  const ppl = "abcdef".slice(0, n).split("").map(id => ({ id, name: id }));
+  let hb = []; const only = {}, run = {}, maxRun = {};
+  ppl.forEach(p => { only[p.id] = 0; run[p.id] = 0; maxRun[p.id] = 0; });
+  for (let i = 0; i < 7 * 12; i++) {
+    const key = C.addDays("2026-09-06", i);
+    const { plan } = C.buildPlan({ key, room: "41", residents: ppl, absences: [], duty: Math.floor(i / 3) % 6 === 0 ? duty : null, history: hb.slice(-60), existing: null });
+    if (plan.tasks.length) for (const p of ppl) { if (!C.tasksOf(plan, p.id).length) { only[p.id]++; run[p.id]++; maxRun[p.id] = Math.max(maxRun[p.id], run[p.id]); } else run[p.id] = 0; }
+    hb.push({ ...plan, done: Object.fromEntries(plan.tasks.map(t => [t, true])) });
+  }
+  const o = Object.values(only);
+  eq(`bed-only days even (${n} people)`, Math.max(...o) - Math.min(...o) <= 4, true);
+  eq(`no long bed-only streak (${n} people)`, Math.max(...Object.values(maxRun)) <= 2, true);
+}
+
 console.log("--- מאגר משותף");
 const sh = [{ date: "2026-11-16", floor: ["37"], kitchen: ["39"] }, { date: "2026-11-19", floor: ["50"], kitchen: [] }];
 const lo = [{ date: "2026-11-17", floor: ["41"], kitchen: [] }];
