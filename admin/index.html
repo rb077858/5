@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Suez+One&family=Rubik:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="../luz/style.css?v=13">
-<link rel="stylesheet" href="admin.css?v=16">
+<link rel="stylesheet" href="admin.css?v=17">
 <script src="../luz/firebase-config.js"></script>
 </head>
 <body>
@@ -39,6 +39,7 @@
       <button data-tab="sites">אתרים</button>
       <button data-tab="quotes">ציטוטים</button>
       <button data-tab="staff">צוות</button>
+      <button data-tab="codes">קודים</button>
       <span class="tabsep">לוז</span>
       <button data-tab="schedule">מערכת</button>
       <button data-tab="messages">הודעות</button>
@@ -239,6 +240,18 @@
       </details>
     </section>
 
+    <!-- access codes (codes/{code}) -->
+    <section data-pane="codes" class="hidden">
+      <div class="card pad">
+        <div class="row wrapline">
+          <h3 class="grow" style="margin:0">🔑 קודי כניסה <span class="count" id="cCount"></span></h3>
+          <button class="btn small primary" id="cAdd">+ קוד חדש</button>
+        </div>
+        <p class="hint" style="margin:8px 0 0">מוסיפים לקישור <code dir="ltr">?code=הקוד</code>, למשל <span dir="ltr">reembir.com/5/teachers?code=123456</span>. מי שנכנס בקישור נכנס לאתרים של הקוד כמו משתמש מאומת, גם בלי חשבון. הקוד נמחק מהכתובת מיד, ובדף לא מופיע שום דבר עליו. המכשיר זוכר את הכניסה (לא את הקוד), עד ש"ניתוק כל המכשירים".</p>
+      </div>
+      <div id="cList"></div>
+    </section>
+
     <!-- settings -->
     <section data-pane="settings" class="hidden">
       <div class="card pad">
@@ -295,6 +308,6 @@
 </div></div>
 
 <div class="toast" id="toast"></div>
-<script type="module" src="admin.js?v=21"></script>
+<script type="module" src="admin.js?v=22"></script>
 </body>
 </html>

@@ -43,7 +43,33 @@ service cloud.firestore {
     function registered() { return linked() && exists(userPath(myAcct())) && me().get('blocked', false) != true; }
     function verified() { return registered() && me().get('verified', false) == true; }
     function canView(site) {
-      return isAdmin() || access(site) == 'guest' || (access(site) == 'registered' && registered()) || verified();
+      return isAdmin() || access(site) == 'guest' || (access(site) == 'registered' && registered()) || verified() || passOk(site);
+    }
+
+    // קודי כניסה (codes/{code}): המנהל יוצר, ומי שנכנס בקישור עם ?code= מקבל "כרטיס" (passes/{uid}) למכשיר שלו.
+    // הכרטיס פותח את האתרים של הקוד כמו משתמש מאומת, כל עוד הקוד פעיל ולא נעשה לו "ניתוק כל המכשירים" (resetAt) אחרי שנכנס.
+    function codePath(c) { return /databases/$(database)/documents/codes/$(c); }
+    function passPath() { return /databases/$(database)/documents/passes/$(request.auth.uid); }
+    function validCode(c) { return c is string && c.matches('[A-Za-z0-9_-]{4,32}'); }
+    function codeLive(c, at) {
+      let d = get(codePath(c)).data;
+      return d.get('active', false) == true && at > d.get('resetAt', timestamp.value(0));
+    }
+    function myPass() { return signedIn() && exists(passPath()) && exists(codePath(get(passPath()).data.code))
+      && codeLive(get(passPath()).data.code, get(passPath()).data.at); }
+    function notBlocked() { return !(linked() && exists(userPath(myAcct())) && me().get('blocked', false) == true); }
+    function passOk(site) {
+      return myPass() && notBlocked()
+        && ('*' in get(codePath(get(passPath()).data.code)).data.get('sites', []) || site in get(codePath(get(passPath()).data.code)).data.get('sites', []));
+    }
+    function passVerifies() { return myPass() && get(codePath(get(passPath()).data.code)).data.get('verify', false) == true; }
+
+    // הגנה עם Google: users/{a}.google = { uid, email }. gproof/{מכשיר} = הוכחה שחשבון Google נכנס במכשיר הזה בדקות האחרונות.
+    function gproof() { return /databases/$(database)/documents/gproof/$(request.auth.uid); }
+    function freshProof() { return exists(gproof()) && get(gproof()).data.at > request.time - duration.value(10, 'm'); }
+    function googleOk(a) {
+      return !exists(userPath(a)) || !('google' in get(userPath(a)).data)
+        || (freshProof() && get(gproof()).data.g == get(userPath(a)).data.google.uid);
     }
 
     match /users/{a} {
@@ -53,7 +79,8 @@ service cloud.firestore {
         && validProfile(request.resource.data)
         && validPhone(request.resource.data.phone) && phoneOwner(request.resource.data.phone) == a
         && nameOwner(request.resource.data.nameKey) == a
-        && !('blocked' in request.resource.data) && !('groupOverride' in request.resource.data) && !('verified' in request.resource.data);
+        && !('blocked' in request.resource.data) && !('groupOverride' in request.resource.data) && !('verified' in request.resource.data)
+        && !('google' in request.resource.data);
       // a student edits only their own details; approval and blocking are the admin's
       allow update: if isAdmin()
         // a phone on the admin's pre-verified list (preverified/{phone}) may verify itself, and nothing else changes
@@ -61,7 +88,16 @@ service cloud.firestore {
           && resource.data.get('blocked', false) != true && resource.data.get('verified', false) != true
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['verified', 'verifyRequest'])
           && request.resource.data.verified == true && !('verifyRequest' in request.resource.data)
-          && exists(/databases/$(database)/documents/preverified/$(resource.data.phone)))
+          && (exists(/databases/$(database)/documents/preverified/$(resource.data.phone)) || passVerifies()))
+        // הגנה עם Google: מפעילים רק עם הוכחה טרייה מאותו חשבון Google, ומבטלים מכל מכשיר של החשבון
+        || (isMine(a)
+          && resource.data.get('blocked', false) != true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['google'])
+          && (!('google' in request.resource.data)
+            || (freshProof()
+              && request.resource.data.google.keys().hasOnly(['uid', 'email'])
+              && request.resource.data.google.uid == get(gproof()).data.g
+              && request.resource.data.google.email == get(gproof()).data.email)))
         || (isMine(a)
         && resource.data.get('blocked', false) != true
         && validProfile(request.resource.data)
@@ -81,7 +117,8 @@ service cloud.firestore {
       allow create: if signedIn() && request.auth.uid == d
         && request.resource.data.keys().hasOnly(['account', 'phone', 'name', 'at'])
         && validPhone(request.resource.data.phone)
-        && phoneOwner(request.resource.data.phone) == request.resource.data.account;
+        && phoneOwner(request.resource.data.phone) == request.resource.data.account
+        && googleOk(request.resource.data.account);
       allow update: if isAdmin();
       allow delete: if isAdmin() || (signedIn() && (request.auth.uid == d || resource == null || orphan(resource.data.account)))
         || isMine(resource.data.account);
@@ -92,9 +129,11 @@ service cloud.firestore {
       allow get: if signedIn();
       allow list: if isAdmin();
       allow create: if isAdmin() || (signedIn() && validPhone(p)
-        && request.resource.data.keys().hasOnly(['account'])
+        && request.resource.data.keys().hasOnly(['account', 'g'])
         && newAccountOrMine(request.resource.data.account));
-      allow update: if isAdmin();
+      // g = החשבון מוגן עם Google (כדי שמסך הכניסה יבקש Google לפני שמנסים)
+      allow update: if isAdmin() || (isMine(resource.data.account)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['g']));
       allow delete: if isAdmin() || isMine(resource.data.account) || (signedIn() && orphan(resource.data.account));
     }
     match /names/{k} {
@@ -112,6 +151,53 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // קודי כניסה. המנהל מנהל אותם. מי שמחזיק כרטיס לקוד רואה את הקוד שלו (אילו אתרים, פעיל),
+    // וכל כניסה חדשה מעלה את uses ב-1 יחד עם כתיבת הכרטיס.
+    match /codes/{c} {
+      allow read, write: if isAdmin();
+      allow get: if signedIn() && exists(passPath()) && get(passPath()).data.code == c;
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uses'])
+        && request.resource.data.uses == resource.data.get('uses', 0) + 1
+        && getAfter(passPath()).data.code == c && getAfter(passPath()).data.at == request.time;
+    }
+    // ניסיונות: כל ניחוש של קוד נרשם כאן קודם (עד 10 למכשיר), כדי שאי אפשר לנחש קודים בלי סוף.
+    match /tries/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['n', 'code']) && request.resource.data.n == 1 && validCode(request.resource.data.code);
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['n', 'code']) && request.resource.data.n == resource.data.n + 1
+        && request.resource.data.n <= 10 && validCode(request.resource.data.code);
+      allow list, delete: if isAdmin();
+    }
+    // הכרטיס של המכשיר: רק לקוד שנוחש עכשיו (tries), פעיל, שלא נגמרו לו השימושים, ורק יחד עם uses + 1.
+    match /passes/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list: if isAdmin();
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['code', 'at'])
+        && request.resource.data.at == request.time
+        && validCode(request.resource.data.code)
+        && get(/databases/$(database)/documents/tries/$(uid)).data.code == request.resource.data.code
+        && exists(codePath(request.resource.data.code))
+        && get(codePath(request.resource.data.code)).data.get('active', false) == true
+        && (get(codePath(request.resource.data.code)).data.get('max', 0) == 0
+            || get(codePath(request.resource.data.code)).data.get('uses', 0) < get(codePath(request.resource.data.code)).data.max)
+        && getAfter(codePath(request.resource.data.code)).data.get('uses', 0) == get(codePath(request.resource.data.code)).data.get('uses', 0) + 1;
+      allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
+    }
+    // הוכחת Google: נכתבת מכניסה עם Google (אפליקציה נפרדת בדף), בשביל המכשיר האנונימי d
+    match /gproof/{d} {
+      allow create, update: if signedIn() && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && d.size() <= 128
+        && request.resource.data.keys().hasOnly(['g', 'email', 'at'])
+        && request.resource.data.g == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.at == request.time;
+      allow read, delete: if isAdmin();
+    }
+
     // הגדרות פרטיות של המנהל (למשל המכשירים שמקבלים התראות על בקשות אימות): רק המנהל.
     match /private/{doc} {
       allow read, write: if isAdmin();
@@ -120,7 +206,7 @@ service cloud.firestore {
     // תוכן של אתר (למשל הציטוטים): רק מי שרשאי לצפות באתר.
     // אנשי הצוות (content/teachers, מספרי טלפון): תמיד רק משתמשים מאומתים, בלי קשר להגדרה בלשונית "אתרים".
     match /content/{site} {
-      allow read: if (site == 'teachers' && (isAdmin() || verified())) || (site != 'teachers' && canView(site));
+      allow read: if (site == 'teachers' && (isAdmin() || verified() || passOk('teachers'))) || (site != 'teachers' && canView(site));
       allow write: if isAdmin();
     }
 
