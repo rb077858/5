@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Suez+One&family=Rubik:wght@400;500;600&family=Frank+Ruhl+Libre:wght@400;500&display=swap">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <header class="hero">
@@ -48,6 +48,7 @@
         <p class="mtext" id="mtext"></p>
       </details>
       <button class="done-btn" id="doneBtn"></button>
+      <div class="tagbox" id="tagBox"></div>
       <div class="steps">
         <button class="btn" id="prev">→ הקודמת</button>
         <button class="btn" id="random" title="משנה אקראית">🎲</button>
@@ -95,6 +96,7 @@
         <summary>לשון המשנה</summary>
         <p class="mtext" id="rMtext"></p>
       </details>
+      <div class="tagbox" id="rTagBox"></div>
       <div class="steps">
         <button class="btn" id="rSkip">דילוג</button>
         <a class="btn" id="rOpen" href="#/">לדף המשנה</a>
@@ -111,6 +113,11 @@
     <div class="card">
       <h3>מה סיכמתי</h3>
       <div id="stats"></div>
+    </div>
+    <div class="card">
+      <h3>המשניות שסיכמתי · תגים</h3>
+      <p class="acc-note">אפשר לתת לכל משנה תגים משלך (למשל "לחזור", "קשה", "לשבת"). תג שכבר השתמשת בו מוצע תמיד בלחיצה אחת. ב"סימון מהיר" בוחרים תג ומסמנים בו משניות ברצף.</p>
+      <div id="doneList"></div>
     </div>
     <div class="card">
       <h3>ייבוא</h3>
@@ -131,6 +138,6 @@ acc.mountChip(document.querySelector("#acc"));
 acc.gate();
 self.mishnaAcc = acc;      // app.js saves what you summarized in this account
 </script>
-<script src="app.js?v=5" defer></script>
+<script src="app.js?v=6" defer></script>
 </body>
 </html>

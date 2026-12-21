@@ -558,9 +558,11 @@ service cloud.firestore {
     match /mishna_progress/{a} {
       allow read, delete: if isMine(a);
       allow create, update: if isMine(a) && notBlocked()
-        && request.resource.data.keys().hasOnly(['done', 'at'])
+        && request.resource.data.keys().hasOnly(['done', 'tags', 'at'])
         && request.resource.data.done is map
-        && request.resource.data.done.size() <= 5000;
+        && request.resource.data.done.size() <= 5000
+        && request.resource.data.get('tags', {}) is map
+        && request.resource.data.get('tags', {}).size() <= 5000;
     }
 
     // מאגר משותף: תורנויות מהודעת המדריך. אחראי חדר מוסיף, כולם רואים, רק אדמין מוחק

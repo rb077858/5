@@ -93,3 +93,20 @@ textarea{font:inherit;width:100%;color:var(--ink);background:var(--soft);border:
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .stats div{background:var(--soft);border-radius:12px;padding:8px 12px}
 .stats b{font-family:var(--display);font-weight:400;font-size:1.3rem;color:var(--accent);display:block}
+
+.tagbox{margin-top:10px}
+.tags-line{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.tlabel{font-size:.85rem;font-weight:700;color:var(--muted);margin-inline-end:4px}
+.tag{font:inherit;font-size:.88rem;padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+.tag.on{background:var(--gold);border-color:var(--gold);color:#fff}
+.tag.small{font-size:.78rem;padding:2px 8px;cursor:default;background:var(--soft)}
+.tag-new{display:flex;gap:6px;margin-top:6px}
+.tag-new input{font:inherit;flex:1;min-width:0;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.tag-new.inline{margin:0;flex:1 1 220px}
+.dlist{list-style:none;margin:8px 0;padding:0}
+.dlist li{border-top:1px solid var(--line);padding:8px 0}
+.dl-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dl-top a{color:var(--ink);font-weight:600;text-decoration:none}
+.dl-tags{display:flex;flex-wrap:wrap;gap:4px;flex:1}
+.dlist li.qon a{color:var(--accent)}
+.btn.small{padding:4px 10px;font-size:.85rem}

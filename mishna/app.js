@@ -182,11 +182,47 @@ function more(n = 150) {
 // ---------- what I have summarized (kept on this device, and on the server once signed in to the site's account) ----------
 // The page's account (index.html, account/account.js: name + phone) is shared with every site of the repo.
 // The list is mishna_progress/{account}: { done: { "<tractate>:<chapter>:<mishna>": ms } }.
-const P = { done: JSON.parse(localStorage.getItem('mishna-done') || '{}'), fb: null, acct: null, name: '', ready: false, ref: null };
+const P = { done: JSON.parse(localStorage.getItem('mishna-done') || '{}'), tags: JSON.parse(localStorage.getItem('mishna-tags') || '{}'), fb: null, acct: null, name: '', ready: false, ref: null };
 S.skip = new Set();
 const dk = m => m.t.id + ':' + m.c + ':' + m.i;
 const isDone = m => !!P.done[dk(m)];
-function saveLocal() { localStorage.setItem('mishna-done', JSON.stringify(P.done)); }
+function saveLocal() { localStorage.setItem('mishna-done', JSON.stringify(P.done)); localStorage.setItem('mishna-tags', JSON.stringify(P.tags)); }
+
+// ---------- tags: tags: { "<tractate>:<chapter>:<mishna>": ["tag", ...] } in the same document ----------
+const tagsOf = m => P.tags[dk(m)] || [];
+const cleanTag = t => t.replace(/\s+/g, ' ').trim().slice(0, 30);
+function allTags() {          // every tag in use, most used first
+  const n = new Map();
+  for (const l of Object.values(P.tags)) for (const t of l) n.set(t, (n.get(t) || 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'he'));
+}
+function setTags(m, list) {
+  const k = dk(m), next = [...new Set(list.map(cleanTag).filter(Boolean))].slice(0, 12);
+  if (next.length) P.tags[k] = next; else delete P.tags[k];
+  saveLocal(); repaint();
+  if (P.ref) {
+    const { F } = P.fb;
+    F.setDoc(P.ref, { tags: { [k]: next.length ? next : F.deleteField() }, at: F.serverTimestamp() }, { merge: true })
+      .catch(e => toast('השמירה בחשבון נכשלה: ' + (e.code || e.message)));
+  }
+}
+const toggleTag = (m, t) => setTags(m, tagsOf(m).includes(t) ? tagsOf(m).filter(x => x !== t) : [...tagsOf(m), t]);
+// the editor: this mishna's tags (✕ removes), the tags used on other mishnayot (one tap adds), and a box for a new one
+function tagEditor(box, m) {
+  if (!box) return;
+  if (!m) { box.innerHTML = ''; return; }
+  const mine = tagsOf(m), sug = allTags().map(x => x[0]).filter(t => !mine.includes(t));
+  box.innerHTML = `<div class="tags-line"><span class="tlabel">🏷️ תגים</span>
+    ${mine.map(t => `<button class="tag on" data-t="${esc(t)}" title="הסרה">${esc(t)} ✕</button>`).join('') || '<span class="acc-note">אין עדיין</span>'}</div>
+    ${sug.length ? `<div class="tags-line">${sug.map(t => `<button class="tag" data-t="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>` : ''}
+    <form class="tag-new"><input name="t" maxlength="30" placeholder="תג חדש…" autocomplete="off"><button class="btn">הוספה</button></form>`;
+  box.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { toggleTag(m, b.dataset.t); tagEditor(box, m); });
+  box.querySelector('form').onsubmit = e => {
+    e.preventDefault(); const t = cleanTag(e.target.t.value); if (!t) return;
+    if (!tagsOf(m).includes(t)) setTags(m, [...tagsOf(m), t]);
+    tagEditor(box, m); box.querySelector('input').focus();
+  };
+}
 function setDone(m, on) { setMany([m], on); }
 function setMany(list, on) {
   const now = Date.now(), ch = {};
@@ -206,9 +242,12 @@ function repaint() {
   });
   if (!$('#me').hidden) renderMe();
   runHead();
+  if (S.cur && !document.activeElement?.closest?.('#tagBox')) tagEditor($('#tagBox'), S.cur);
+  if (S.run && !$('#run').hidden && !document.activeElement?.closest?.('#rTagBox')) tagEditor($('#rTagBox'), S.run);
 }
 function paintDone() {
   if (!S.cur) return;
+  tagEditor($('#tagBox'), S.cur);
   const on = isDone(S.cur);
   $('#doneBtn').classList.toggle('on', on);
   $('#doneBtn').textContent = on ? '✓ סיכמתי את המשנה הזאת לדף (לחיצה מבטלת)' : '✍️ סימון: סיכמתי את המשנה הזאת לדף';
@@ -232,7 +271,7 @@ async function initCloud() {
     P.name = st.user?.firstName || '';
     if (acct === P.acct) { renderMe(); runHead(); return; }
     if (unsub) { unsub(); unsub = null; }
-    if (P.acct && !acct) { P.done = {}; saveLocal(); repaint(); }   // signed out: the list stays in the account, not on this device
+    if (P.acct && !acct) { P.done = {}; P.tags = {}; saveLocal(); repaint(); }   // signed out: the list stays in the account, not on this device
     P.acct = acct;
     P.ref = acct && P.fb ? P.fb.F.doc(P.fb.db, 'mishna_progress', acct) : null;
     renderMe(); runHead();
@@ -240,13 +279,14 @@ async function initCloud() {
     const { F } = P.fb;
     let first = true;
     unsub = F.onSnapshot(P.ref, snap => {
-      const cloud = snap.data()?.done || {};
+      const cloud = snap.data()?.done || {}, ctags = snap.data()?.tags || {};
       if (first) {          // what was marked on this device before signing in goes up to the account
         first = false;
         const up = {}; for (const [k, v] of Object.entries(P.done)) if (!cloud[k]) up[k] = v;
-        if (Object.keys(up).length) F.setDoc(P.ref, { done: up, at: F.serverTimestamp() }, { merge: true }).catch(e => toast('השמירה בחשבון נכשלה: ' + (e.code || e.message)));
-        P.done = { ...cloud, ...up };
-      } else P.done = { ...cloud };
+        const upT = {}; for (const [k, v] of Object.entries(P.tags)) if (!ctags[k]) upT[k] = v;
+        if (Object.keys(up).length || Object.keys(upT).length) F.setDoc(P.ref, { done: up, tags: upT, at: F.serverTimestamp() }, { merge: true }).catch(e => toast('השמירה בחשבון נכשלה: ' + (e.code || e.message)));
+        P.done = { ...cloud, ...up }; P.tags = { ...ctags, ...upT };
+      } else { P.done = { ...cloud }; P.tags = { ...ctags }; }
       saveLocal(); repaint();
     }, e => toast('לא הצלחתי לקרוא מהחשבון: ' + (e.code || e.message)));
   });
@@ -265,6 +305,58 @@ function renderMe() {
     <div class="progress"><i style="width:${(100 * n / all).toFixed(2)}%"></i></div>
     <div class="stats">${per.map(([s, d, t]) => `<div>סדר ${esc(s.he)}<b>${d} / ${t}</b></div>`).join('')}</div>
     ${tr.length ? `<p class="acc-note">לפי מסכת: ${tr.map(([t, d]) => esc(t.he) + ' ' + d + '/' + t.words.flat().length).join(' · ')}</p>` : ''}`;
+  renderDoneList();
+}
+
+// ---------- the list of what I summarized, with tags ----------
+// filter by a tag; "quick tag": pick one tag, then one tap on a row adds or removes it there
+S.dl = { filter: '', quick: '', order: 'new', open: null, shown: 60 };
+function renderDoneList() {
+  const box = $('#doneList'); if (!box || $('#me').hidden) return;
+  if (box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;   // don't wipe what is being typed
+  const D = S.dl, tags = allTags();
+  if (D.filter && D.filter !== '∅' && !tags.some(x => x[0] === D.filter)) D.filter = '';
+  if (D.quick && !tags.some(x => x[0] === D.quick)) D.quick = '';
+  let l = S.all.filter(isDone);
+  const untagged = l.filter(m => !tagsOf(m).length).length;
+  if (D.filter === '∅') l = l.filter(m => !tagsOf(m).length);
+  else if (D.filter) l = l.filter(m => tagsOf(m).includes(D.filter));
+  if (D.order === 'new') l.sort((a, b) => P.done[dk(b)] - P.done[dk(a)]);
+  const chip = (v, label, on, attr) => `<button class="tag${on ? ' on' : ''}" ${attr}="${esc(v)}">${label}</button>`;
+  box.innerHTML = !S.all.some(isDone) ? '<p class="acc-note">עוד לא סימנת אף משנה. מסמנים "סיכמתי לדף" בדף המשנה, ברשימה לפי אורך, או בלשונית "ברצף".</p>' : `
+    <div class="tags-line"><span class="tlabel">הצגה</span>${chip('', 'הכל', !D.filter, 'data-f')}${chip('∅', `בלי תג (${untagged})`, D.filter === '∅', 'data-f')}
+      ${tags.map(([t, n]) => chip(t, esc(t) + ' (' + n + ')', D.filter === t, 'data-f')).join('')}</div>
+    <div class="tags-line"><span class="tlabel">סימון מהיר</span>${chip('', 'כבוי', !D.quick, 'data-q')}
+      ${tags.map(([t]) => chip(t, esc(t), D.quick === t, 'data-q')).join('')}
+      <form class="tag-new inline" id="qNew"><input name="t" maxlength="30" placeholder="תג חדש לסימון מהיר" autocomplete="off"><button class="btn">בחירה</button></form></div>
+    ${D.quick ? `<p class="acc-note">לחיצה על משנה מוסיפה לה את התג <b>${esc(D.quick)}</b> (לחיצה נוספת מסירה).</p>` : ''}
+    <div class="tags-line"><span class="tlabel">סדר</span>${chip('new', 'אחרון שסימנתי', D.order === 'new', 'data-o')}${chip('book', 'לפי סדר המשנה', D.order === 'book', 'data-o')}</div>
+    <p class="acc-note">${l.length.toLocaleString('he')} משניות</p>
+    <ul class="dlist">${l.slice(0, D.shown).map(m => {
+      const k = dk(m), tg = tagsOf(m), q = D.quick && tg.includes(D.quick);
+      return `<li data-k="${k}" class="${q ? 'qon' : ''}">
+        <div class="dl-top">${D.quick ? `<button class="tick${q ? ' on' : ''}" data-qt>${q ? '✓' : '+'}</button>` : ''}
+          <a href="#/${key(m)}">${esc(nameOf(m))}</a>
+          <span class="dl-tags">${tg.map(t => `<span class="tag small">${esc(t)}</span>`).join('')}</span>
+          <button class="btn small" data-ed>${D.open === k ? 'סגירה' : '🏷️'}</button></div>
+        ${D.open === k ? '<div class="tagbox"></div>' : ''}</li>`;
+    }).join('')}</ul>
+    ${l.length > D.shown ? '<button class="btn" id="dlMore">עוד…</button>' : ''}`;
+  const re = () => renderDoneList();
+  box.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { D.filter = b.dataset.f; D.shown = 60; re(); });
+  box.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { D.quick = b.dataset.q; re(); });
+  box.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { D.order = b.dataset.o; re(); });
+  box.querySelector('#qNew')?.addEventListener('submit', e => { e.preventDefault(); const t = cleanTag(e.target.t.value); if (!t) return; D.quick = t; e.target.t.value = ''; e.target.t.blur(); re(); });
+  box.querySelector('#dlMore')?.addEventListener('click', () => { D.shown += 100; re(); });
+  box.querySelectorAll('li').forEach(li => {
+    const m = S.byKey.get(li.dataset.k.replace(/:/g, '/'));
+    li.querySelector('[data-ed]').onclick = () => { D.open = D.open === li.dataset.k ? null : li.dataset.k; re(); };
+    if (D.quick) {
+      li.querySelector('[data-qt]').onclick = () => toggleTag(m, D.quick);
+      li.querySelector('.dl-top').onclick = e => { if (!e.target.closest('a,button')) toggleTag(m, D.quick); };
+    }
+    const tb = li.querySelector('.tagbox'); if (tb) tagEditor(tb, m);
+  });
 }
 
 // ---------- one after another ----------
@@ -291,6 +383,7 @@ async function runShow() {
   $('#rCrumbs').textContent = 'סדר ' + m.t.seder.he + ' · מסכת ' + m.t.he;
   $('#rTitle').textContent = 'פרק ' + heNum(m.c) + ', משנה ' + heNum(m.i);
   $('#rOpen').href = '#/' + key(m);
+  tagEditor($('#rTagBox'), m);
   $('#rSummary').textContent = '…'; $('#rMtext').textContent = '';
   const d = await load(m.t.id);
   if (S.run !== m) return;
