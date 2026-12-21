@@ -101,6 +101,9 @@ async function enter(user) {
     S.anotif = { verify: true }; renderANotif();
     S.staff = { staff: [{ id: 't1', name: 'הרב ישראל ישראלי', phone: '0501234567', wa: true }, { id: 't2', name: 'משה כהן', phone: '0527654321', wa: false }] };
     S.pre = [{ phone: '0501112233' }];
+    S.codes = [{ id: '123456', label: 'הורים', sites: ['teachers'], max: 30, uses: 12, active: true }, { id: 'ALL-STAFF', sites: ['*'], verify: true, uses: 3, active: true }];
+    S.passes = [{ id: 'p1', code: '123456', at: { toMillis: () => Date.now() } }];
+    renderCodes();
     renderQuotes(); renderBoard(); renderGameCfg(); renderStaff(); renderPre();
     renderUsers();
   } else {
@@ -119,6 +122,8 @@ async function enter(user) {
     F.onSnapshot(F.doc(db, 'private', 'admin'), s => { S.anotif = s.data() || {}; renderANotif(); }, () => {});
     F.onSnapshot(F.doc(db, 'config', 'game'), s => { S.game = s.data() || {}; renderGameCfg(); renderBoard(); }, () => {});
     F.onSnapshot(F.doc(db, 'content', 'quotes'), s => { S.quotes = s.exists() ? s.data() : { quotes: [], people: {} }; renderQuotes(); }, () => {});
+    F.onSnapshot(F.collection(db, 'codes'), s => { S.codes = s.docs.map(d => ({ id: d.id, ...d.data() })); renderCodes(); }, () => {});
+    F.onSnapshot(F.collection(db, 'passes'), s => { S.passes = s.docs.map(d => ({ id: d.id, ...d.data() })); renderCodes(); }, () => {});
     F.onSnapshot(F.collection(db, 'preverified'), s => { S.pre = s.docs.map(d => ({ phone: d.id, ...d.data() })); renderPre(); }, () => {});
     F.onSnapshot(F.doc(db, 'content', 'teachers'), s => { S.staff = s.exists() ? s.data() : { staff: [] }; renderStaff(); renderSites(); }, () => {});
     F.onSnapshot(F.query(F.collection(db, 'messages'), F.orderBy('createdAt', 'desc'), F.limit(100)), s => { S.messages = s.docs.map(d => ({ id: d.id, ...d.data() })); renderMessages(); });
@@ -674,7 +679,7 @@ function renderUsers() {
       <input type="checkbox" data-sel ${S.selected.has(u.id) ? 'checked' : ''} aria-label="בחירה">
       <div class="nm"><b>${esc(u.firstName)} ${esc(u.lastName)}</b>
         <div class="tags">
-          <span class="tag${u.phone ? '' : ' bad'}" dir="ltr">${u.phone ? showPhone(u.phone) : 'אין טלפון'}</span>
+          <span class="tag${u.phone ? '' : ' bad'}" dir="ltr">${u.phone ? showPhone(u.phone) : 'אין טלפון'}</span>${u.google ? `<span class="tag ok" title="${esc(u.google.email)}">🔐 מוגן עם Google</span>` : ''}
           ${siteTags(u)}
           ${u.units ? `<span class="tag">לוז: קבוצה ${groupOf(u)}${u.groupOverride ? ' (ידני)' : ''} · אנגלית ${u.units} · ${u.math ? `מתמטיקה ${u.math}` : 'מתמטיקה: לא בחר'}</span>` : ''}
           ${u.blocked ? '<span class="tag bad">חסום</span>' : pushOn(u) ? `<span class="tag ok">התראות פעילות${u.tokens.length > 1 ? ` · ${u.tokens.length} מכשירים` : ''}</span>` : `<span class="tag bad">${u.notif === 'denied' ? 'התראות חסומות בדפדפן' : u.notif === 'blocked' ? 'גוגל חסום ברשת/בחוסם' : !normPrefs(u.prefs).enabled ? 'כיבה התראות' : 'אין התראות'}</span>`}
@@ -717,11 +722,22 @@ function userDetails(u) {
     <div class="field grow"><label>יחידות מתמטיקה</label><select class="input" id="uMath"><option value="" ${!u.math ? 'selected' : ''}>לא נבחר</option><option ${u.math === 4 ? 'selected' : ''}>4</option><option ${u.math === 5 ? 'selected' : ''}>5</option></select></div>
     <div class="field grow"><label>קבוצה</label><select class="input" id="uGroup"><option value="">אוטומטי (${groupFor(u.lastName, S.draft?.groupRule?.letters)})</option><option value="1" ${u.groupOverride === 1 ? 'selected' : ''}>1</option><option value="2" ${u.groupOverride === 2 ? 'selected' : ''}>2</option></select></div></div>
     <div class="field"><label>מספר טלפון</label><input class="input" id="uPh" dir="ltr" type="tel" value="${esc(showPhone(u.phone))}" placeholder="אין"></div>
+    ${u.google ? `<div class="row" style="align-items:center;gap:8px;margin:6px 0"><span class="grow">🔐 מוגן עם Google: <span dir="ltr">${esc(u.google.email)}</span></span><button class="btn small danger" id="uGoff">ביטול ההגנה</button></div>` : ''}
     <p class="hint">התראות: ${p.enabled ? 'מופעלות' : 'כבויות'} · ${p.lead ? p.lead + ' דק׳ לפני' : 'בזמן'} · ${p.rules.length} סוגי מעברים</p>
     <div class="field"><label>מכשירים (${Object.keys(u.devices || {}).length})</label>
       ${Object.entries(u.devices || {}).map(([id, d]) => `<div class="row" style="gap:8px;margin:4px 0"><span class="grow">${esc(d.name || 'מכשיר')} · ${d.token ? '🔔' : '🔕'} · ${fmtTs(d.at)}</span><button class="btn small danger" data-rmdev="${esc(id)}">הסרה</button></div>`).join('') || '<div class="hint">אין</div>'}</div>
     <p class="hint" style="direction:ltr;text-align:left;word-break:break-all">${esc(u.ua || '')}</p>
     <div class="actions"><button class="btn danger" id="uDel">מחיקת תלמיד</button><button class="btn primary" id="uSave">שמירה</button></div>`;
+  if (body.querySelector('#uGoff')) body.querySelector('#uGoff').onclick = async () => {
+    if (!confirm('לבטל את הגנת Google של התלמיד? (למשל אם איבד גישה לחשבון Google)')) return;
+    if (S.demo) { delete u.google; renderUsers(); closeSheet('#userSheet'); return; }
+    try {
+      const { db, F } = S.fb, b = F.writeBatch(db);
+      b.update(F.doc(db, 'users', u.id), { google: F.deleteField() });
+      if (u.phone) b.set(F.doc(db, 'phones', u.phone), { g: F.deleteField() }, { merge: true });
+      await b.commit(); toast('ההגנה בוטלה'); closeSheet('#userSheet');
+    } catch (e) { toast('שגיאה: ' + (e.code || e.message)); }
+  };
   body.querySelector('#uSave').onclick = async () => {
     const g = body.querySelector('#uGroup').value;
     const data = { firstName: body.querySelector('#uFn').value.trim(), lastName: body.querySelector('#uLn').value.trim(), units: +body.querySelector('#uUnits').value || null, math: +body.querySelector('#uMath').value || null, groupOverride: g ? +g : null };
@@ -736,7 +752,7 @@ function userDetails(u) {
       if (phone && phone !== u.phone && await taken('phones', phone)) { toast('המספר כבר רשום לתלמיד אחר'); return; }
       if (key !== u.nameKey && await taken('names', key)) { toast('כבר יש תלמיד בשם הזה'); return; }
       const batch = F.writeBatch(db);
-      if (phone !== (u.phone || '')) { if (u.phone) batch.delete(F.doc(db, 'phones', u.phone)); if (phone) batch.set(F.doc(db, 'phones', phone), { account: u.id }); }
+      if (phone !== (u.phone || '')) { if (u.phone) batch.delete(F.doc(db, 'phones', u.phone)); if (phone) batch.set(F.doc(db, 'phones', phone), { account: u.id, ...(u.google ? { g: true } : {}) }); }
       if (key !== u.nameKey) { if (u.nameKey) batch.delete(F.doc(db, 'names', u.nameKey)); batch.set(F.doc(db, 'names', key), { account: u.id }); }
       batch.update(F.doc(db, 'users', u.id), { ...data, phone: phone || F.deleteField(), nameKey: key });
       await batch.commit(); toast('עודכן ✓'); closeSheet('#userSheet');
@@ -875,6 +891,99 @@ $('#tPasteGo').onclick = async () => {
   }
   if (await saveStaff(list, `נוספו ${added}, עודכנו ${updated} ✓`) && !bad.length) $('#tPaste').value = '';
 };
+
+// ================= access codes (codes/{code}) and the devices that used them (passes/{uid}) =================
+S.codes = []; S.passes = [];
+const CODE_SITES = () => SITES.map(x => [x.id, x.icon + ' ' + x.name]);
+const ms = t => t?.toMillis ? t.toMillis() : 0;
+function liveDevices(c) { return S.passes.filter(p => p.code === c.id && ms(p.at) > ms(c.resetAt)).length; }
+function codeLinks(c) {
+  const base = location.origin + location.pathname.replace(/admin\/.*$/, '');
+  return (c.sites || []).includes('*') ? [['כל האתרים (דף הבית)', base]] : (c.sites || []).map(id => [siteName(id), base + id + '/']);
+}
+function renderCodes() {
+  const el = $('#cList'); if (!el) return;
+  $('#cCount').textContent = S.codes.length ? `(${S.codes.length})` : '';
+  el.innerHTML = S.codes.length ? [...S.codes].sort((a, b) => ms(b.createdAt) - ms(a.createdAt)).map(c => {
+    const sites = (c.sites || []).includes('*') ? 'כל האתרים' : (c.sites || []).map(siteName).join(', ') || 'שום אתר';
+    const full = c.max && (c.uses || 0) >= c.max;
+    return `<div class="card pad ccard" data-c="${esc(c.id)}">
+      <div class="top"><span class="code ${c.active ? '' : 'off'}">${esc(c.id)}</span>${c.label ? `<b>${esc(c.label)}</b>` : ''}<span class="grow"></span>
+        <button class="btn small ${c.active ? '' : 'primary'}" data-cop="toggle">${c.active ? 'השבתה' : 'הפעלה'}</button></div>
+      <div class="tags">
+        <span class="tag">🌐 ${esc(sites)}</span>
+        <span class="tag${full ? ' bad' : ''}">שימושים ${c.uses || 0}${c.max ? ` / ${c.max}` : ' (בלי הגבלה)'}</span>
+        <span class="tag">📱 ${liveDevices(c)} מכשירים מחוברים</span>
+        ${c.verify ? '<span class="tag ok">מאמת את מי שנרשם</span>' : ''}
+        ${c.active ? '' : '<span class="tag bad">מושבת</span>'}
+      </div>
+      <div class="ops">
+        ${codeLinks(c).map(([n, u], i) => `<button class="btn small" data-cop="copy" data-i="${i}" title="${esc(u)}?code=${esc(c.id)}">📋 קישור: ${esc(n)}</button>`).join('')}
+        <button class="btn small" data-cop="edit">עריכה</button>
+        <button class="btn small danger" data-cop="reset">ניתוק כל המכשירים</button>
+        <button class="btn icon" data-cop="del" aria-label="מחיקה">${ICON.trash}</button>
+      </div></div>`;
+  }).join('') : '<div class="empty"><div class="big">🔑</div><p>עוד אין קודים</p></div>';
+}
+async function saveCode(id, data, msg = 'נשמר ✓', create = false) {
+  if (S.demo) { const i = S.codes.findIndex(c => c.id === id); if (i >= 0) S.codes[i] = { ...S.codes[i], ...data }; else S.codes.push({ id, ...data }); renderCodes(); toast('מצב תצוגה: לא נשמר'); return true; }
+  try { const { db, F } = S.fb; await F.setDoc(F.doc(db, 'codes', id), create ? { ...data, uses: 0, createdAt: F.serverTimestamp() } : data, { merge: !create }); toast(msg); return true; }
+  catch (e) { toast('שגיאה: ' + (e.code || e.message)); return false; }
+}
+$('#cAdd').onclick = () => editCode(null);
+$('#cList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-cop]'); if (!b) return;
+  const c = S.codes.find(x => x.id === b.closest('[data-c]').dataset.c), op = b.dataset.cop;
+  if (op === 'edit') return editCode(c);
+  if (op === 'toggle') return saveCode(c.id, { active: !c.active }, c.active ? 'הקוד הושבת' : 'הקוד הופעל ✓');
+  if (op === 'copy') {
+    const url = `${codeLinks(c)[+b.dataset.i][1]}?code=${encodeURIComponent(c.id)}`;
+    try { await navigator.clipboard.writeText(url); toast('הקישור הועתק ✓'); } catch { prompt('הקישור:', url); }
+    return;
+  }
+  if (op === 'reset') {
+    if (!confirm(`לנתק את כל המכשירים שנכנסו עם ${c.id}?\nהם לא ייכנסו יותר בלי להשתמש בקוד שוב. הקוד עצמו נשאר פעיל (אפשר להשבית אותו בנפרד).`)) return;
+    if (S.demo) return saveCode(c.id, { resetAt: { toMillis: () => Date.now() } }, 'נותקו');
+    return saveCode(c.id, { resetAt: S.fb.F.serverTimestamp() }, 'כל המכשירים נותקו ✓');
+  }
+  if (op === 'del' && confirm(`למחוק את הקוד ${c.id}? כל מי שנכנס איתו ינותק.`)) {
+    if (S.demo) { S.codes = S.codes.filter(x => x !== c); renderCodes(); return; }
+    try { const { db, F } = S.fb; await F.deleteDoc(F.doc(db, 'codes', c.id)); toast('נמחק'); } catch (x) { toast('שגיאה: ' + (x.code || x.message)); }
+  }
+});
+const randomCode = () => { for (;;) { const n = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0'); if (!S.codes.some(c => c.id === n)) return n; } };
+function editCode(c) {
+  const body = $('#userSheetBody'), all = !c || (c.sites || []).includes('*');
+  body.innerHTML = `<h2>${c ? 'עריכת קוד' : 'קוד חדש'}</h2>
+    <div class="field"><label>הקוד</label>
+      <div class="row"><input class="input grow" id="ceId" dir="ltr" maxlength="32" value="${esc(c?.id || randomCode())}" ${c ? 'disabled' : ''}>${c ? '' : '<button class="btn" type="button" id="ceRand">🎲 אקראי</button>'}</div>
+      <div class="hint">6 ספרות אקראיות, או קוד משלך: אותיות באנגלית, ספרות, - ו-_, בין 4 ל-32 תווים.</div></div>
+    <div class="field"><label>שם לקוד (רק בשבילך)</label><input class="input" id="ceLabel" maxlength="60" value="${esc(c?.label || '')}" placeholder="למשל: הורים"></div>
+    <div class="field"><label>לאילו אתרים</label>
+      <label class="row" style="gap:8px"><input type="checkbox" id="ceAll" ${all ? 'checked' : ''}> כל האתרים</label>
+      <div class="sitepick" id="ceSites" ${all ? 'hidden' : ''}>${CODE_SITES().map(([id, n]) => `<label><input type="checkbox" value="${id}" ${(c?.sites || []).includes(id) ? 'checked' : ''}> ${esc(n)}</label>`).join('')}</div></div>
+    <div class="row"><div class="field grow"><label>מספר שימושים (0 = בלי הגבלה)</label><input class="input" id="ceMax" type="number" min="0" step="1" value="${c?.max || 0}"></div>
+      ${c ? `<div class="field"><label>נוצלו</label><div class="row" style="align-items:center;gap:8px"><b>${c.uses || 0}</b><button class="btn small" type="button" id="ceZero">איפוס</button></div></div>` : ''}</div>
+    <label class="row" style="gap:8px"><input type="checkbox" id="ceVerify" ${c?.verify ? 'checked' : ''}> מי שנכנס בקוד הופך למשתמש מאומת (מיד אם הוא מחובר, או כשיירשם)</label>
+    <label class="row" style="gap:8px"><input type="checkbox" id="ceActive" ${c ? (c.active ? 'checked' : '') : 'checked'}> פעיל</label>
+    <p class="err" id="ceErr"></p>
+    <div class="actions"><button class="btn" data-close>ביטול</button><button class="btn primary" id="ceSave">שמירה</button></div>`;
+  const $b = q => body.querySelector(q);
+  $b('#ceAll').onchange = () => { $b('#ceSites').hidden = $b('#ceAll').checked; };
+  if ($b('#ceRand')) $b('#ceRand').onclick = () => { $b('#ceId').value = randomCode(); };
+  let zero = false; if ($b('#ceZero')) $b('#ceZero').onclick = e => { zero = true; e.target.previousElementSibling.textContent = '0'; };
+  $b('#ceSave').onclick = async () => {
+    const id = $b('#ceId').value.trim(), err = $b('#ceErr');
+    if (!/^[A-Za-z0-9_-]{4,32}$/.test(id)) { err.textContent = 'קוד: 4 עד 32 תווים, אותיות באנגלית, ספרות, - או _'; return; }
+    if (!c && S.codes.some(x => x.id === id)) { err.textContent = 'הקוד הזה כבר קיים'; return; }
+    const sites = $b('#ceAll').checked ? ['*'] : [...body.querySelectorAll('#ceSites input:checked')].map(i => i.value);
+    if (!sites.length) { err.textContent = 'צריך לבחור לפחות אתר אחד'; return; }
+    const max = Math.max(0, Math.floor(+$b('#ceMax').value || 0));
+    const data = { label: $b('#ceLabel').value.trim(), sites, max, verify: $b('#ceVerify').checked, active: $b('#ceActive').checked, ...(zero ? { uses: 0 } : {}) };
+    if (await saveCode(id, data, c ? 'הקוד עודכן ✓' : 'הקוד נוצר ✓', !c)) closeSheet('#userSheet');
+  };
+  openSheet('#userSheet');
+}
 
 // ================= quotes (content/quotes) + game leaderboard (scores) =================
 S.quotes = null;

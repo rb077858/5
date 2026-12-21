@@ -157,3 +157,10 @@
 .prerow{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
 .prerow .grow{min-width:0}
 .prerow .ph{direction:ltr;font-variant-numeric:tabular-nums}
+.ccard .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ccard .code{font-size:1.35rem;font-weight:600;letter-spacing:.08em;direction:ltr;font-variant-numeric:tabular-nums}
+.ccard .code.off{opacity:.45;text-decoration:line-through}
+.ccard .ops{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.ccard .tags{margin-top:6px}
+.sitepick{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0}
+.sitepick label{display:inline-flex;align-items:center;gap:6px}
