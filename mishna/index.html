@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1E3A34">
 <title>סיכומי משנה · מחזור ה׳</title>
-<meta name="description" content="בוחרים סדר, מסכת, פרק ומשנה, ומקבלים סיכום קצר. וגם: כל המשניות מהקצרה לארוכה.">
+<meta name="description" content="בוחרים סדר, מסכת, פרק ומשנה, ומקבלים הסבר מלא שלה. וגם: כל המשניות מהקצרה לארוכה.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%231E3A34'/><text x='32' y='46' font-size='38' text-anchor='middle' fill='%23F2C14E' font-family='serif'>מ</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,7 +18,7 @@
     <a class="home" href="../">→ מחזור ה׳</a>
     <div id="acc" class="acc-slot"></div>
     <h1>סיכומי <span>משנה</span></h1>
-    <p class="tag">כל ששת סדרי משנה: בוחרים משנה ומקבלים סיכום קצר.</p>
+    <p class="tag">כל ששת סדרי משנה: בוחרים משנה ומקבלים הסבר מלא, חלק אחר חלק.</p>
     <nav class="tabs" role="tablist">
       <a href="#/" id="tabPick" role="tab">בחירת משנה</a>
       <a href="#/list" id="tabList" role="tab">כל המשניות לפי אורך</a>
@@ -38,7 +38,7 @@
     <article class="card result" id="result" aria-live="polite">
       <div class="crumbs" id="crumbs"></div>
       <h2 id="title"></h2>
-      <div class="sumlabel">סיכום</div>
+      <div class="sumlabel">הסבר</div>
       <div class="summary" id="summary"></div>
       <div class="meta" id="meta"></div>
       <details id="textBox">
@@ -57,7 +57,7 @@
     <div class="card list-head">
       <p>כל <b id="count"></b> המשניות, מסודרות לפי <b id="byNote">אורך המשנה</b>: מ‑1 (המשנה <span id="byWhat">הקצרה ביותר</span>) עד <span id="countB"></span> (המשנה <span id="byWhatB">הארוכה ביותר</span>). האורך נמדד במילים, ובשוויון גובר מספר האותיות.</p>
       <div class="filters">
-        <select id="fBy" aria-label="לפי מה לדרג"><option value="text">לפי אורך המשנה</option><option value="sum">לפי אורך הסיכום</option></select>
+        <select id="fBy" aria-label="לפי מה לדרג"><option value="text">לפי אורך המשנה</option><option value="sum">לפי אורך ההסבר</option></select>
         <select id="fSeder"><option value="">כל הסדרים</option></select>
         <input id="fText" type="search" placeholder="סינון לפי מסכת…" autocomplete="off">
         <button class="btn" id="flip" title="להפוך את הסדר">⇅ <span id="flipLbl">מהקצרה לארוכה</span></button>
@@ -76,6 +76,6 @@ const acc = account("mishna");
 acc.mountChip(document.querySelector("#acc"));
 acc.gate();
 </script>
-<script src="app.js?v=3" defer></script>
+<script src="app.js?v=4" defer></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 // Data (built by build/build.py): data/index.json (structure and word counts), data/text/<id>.json, data/sum/<id>.json.
 'use strict';
 const $ = s => document.querySelector(s);
-const V = 2;                                 // raise when the data changes, so browsers do not keep the old files
+const V = 3;                                 // raise when the data changes, so browsers do not keep the old files
 const S = { index: null, all: [], byKey: new Map(), cache: {}, cur: null, list: [], shown: 0, reverse: false,
   by: localStorage.getItem('mishna-by') === 'sum' ? 'sum' : 'text' };   // rank by the length of the mishna or of its summary
 
@@ -73,9 +73,9 @@ const lenOf = m => S.by === 'sum' ? m.sw : m.w;
 const rankOf = m => S.by === 'sum' ? m.srank : m.rank;
 function setBy(by) {
   S.by = by; localStorage.setItem('mishna-by', by); $('#fBy').value = by;
-  $('#byWhat').textContent = by === 'sum' ? 'שהסיכום שלה הקצר ביותר' : 'הקצרה ביותר';
-  $('#byWhatB').textContent = by === 'sum' ? 'שהסיכום שלה הארוך ביותר' : 'הארוכה ביותר';
-  $('#byNote').textContent = by === 'sum' ? 'אורך הסיכום' : 'אורך המשנה';
+  $('#byWhat').textContent = by === 'sum' ? 'שההסבר שלה הקצר ביותר' : 'הקצרה ביותר';
+  $('#byWhatB').textContent = by === 'sum' ? 'שההסבר שלה הארוך ביותר' : 'הארוכה ביותר';
+  $('#byNote').textContent = by === 'sum' ? 'אורך ההסבר' : 'אורך המשנה';
 }
 
 // ---------- routing ----------
@@ -110,13 +110,13 @@ async function show(m) {
   const d = await load(m.t.id);
   if (S.cur !== m) return;
   const sum = d.sum[m.c - 1][m.i - 1], text = d.text[m.c - 1][m.i - 1];
-  $('#summary').textContent = sum || 'לסיכום של המשנה הזאת עוד לא הגיע התור. בינתיים אפשר לקרוא את לשון המשנה למטה.';
+  $('#summary').textContent = sum || 'להסבר של המשנה הזאת עוד לא הגיע התור. בינתיים אפשר לקרוא את לשון המשנה למטה.';
   $('#summary').classList.toggle('empty', !sum);
   $('#textBox').open = !sum || $('#textBox').open;
   $('#mtext').textContent = text;
   $('#meta').innerHTML = `<span class="pill">${m.w} מילים</span>`
     + `<a class="pill" href="#/list" data-by="text">מקום ${m.rank.toLocaleString('he')} מתוך ${S.all.length.toLocaleString('he')} באורך המשנה</a>`
-    + `<a class="pill" href="#/list" data-by="sum">מקום ${m.srank.toLocaleString('he')} באורך הסיכום</a>`
+    + `<a class="pill" href="#/list" data-by="sum">מקום ${m.srank.toLocaleString('he')} באורך ההסבר</a>`
     + `<span class="pill">${d.text[m.c - 1].length} משניות בפרק</span>`;
   $('#meta').querySelectorAll('[data-by]').forEach(a => a.onclick = () => {
     S.jumpTo = m;
