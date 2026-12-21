@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1E3A34">
+<title>סיכומי משנה · מחזור ה׳</title>
+<meta name="description" content="בוחרים סדר, מסכת, פרק ומשנה, ומקבלים סיכום קצר. וגם: כל המשניות מהקצרה לארוכה.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%231E3A34'/><text x='32' y='46' font-size='38' text-anchor='middle' fill='%23F2C14E' font-family='serif'>מ</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Suez+One&family=Rubik:wght@400;500;600&family=Frank+Ruhl+Libre:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap hero-in">
+    <a class="home" href="../">→ מחזור ה׳</a>
+    <div id="acc" class="acc-slot"></div>
+    <h1>סיכומי <span>משנה</span></h1>
+    <p class="tag">כל ששת סדרי משנה: בוחרים משנה ומקבלים סיכום קצר.</p>
+    <nav class="tabs" role="tablist">
+      <a href="#/" id="tabPick" role="tab">בחירת משנה</a>
+      <a href="#/list" id="tabList" role="tab">כל המשניות לפי אורך</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="pick" hidden>
+    <div class="card picker">
+      <label>סדר<select id="sSeder"></select></label>
+      <label>מסכת<select id="sTractate"></select></label>
+      <label>פרק<select id="sChapter"></select></label>
+      <label>משנה<select id="sMishna"></select></label>
+    </div>
+
+    <article class="card result" id="result" aria-live="polite">
+      <div class="crumbs" id="crumbs"></div>
+      <h2 id="title"></h2>
+      <div class="summary" id="summary"></div>
+      <div class="meta" id="meta"></div>
+      <details id="textBox">
+        <summary>לשון המשנה</summary>
+        <p class="mtext" id="mtext"></p>
+      </details>
+      <div class="steps">
+        <button class="btn" id="prev">→ הקודמת</button>
+        <button class="btn" id="random" title="משנה אקראית">🎲</button>
+        <button class="btn" id="next">הבאה ←</button>
+      </div>
+    </article>
+  </section>
+
+  <section id="list" hidden>
+    <div class="card list-head">
+      <p>כל <b id="count"></b> המשניות, מסודרות מ‑1 (הקצרה ביותר) עד <span id="countB"></span> (הארוכה ביותר). האורך נמדד במילים, ובשוויון גובר מספר האותיות.</p>
+      <div class="filters">
+        <select id="fSeder"><option value="">כל הסדרים</option></select>
+        <input id="fText" type="search" placeholder="סינון לפי מסכת…" autocomplete="off">
+        <button class="btn" id="flip" title="להפוך את הסדר">⇅ <span id="flipLbl">מהקצרה לארוכה</span></button>
+      </div>
+    </div>
+    <ol class="rows" id="rows"></ol>
+    <div id="more"></div>
+  </section>
+</main>
+
+<footer>לשון המשנה: מהדורת וילנא (1913, נחלת הכלל), דרך <a href="https://www.sefaria.org.il" target="_blank" rel="noopener">ספריא</a>. הסיכומים נכתבו מראש לכל משנה.</footer>
+
+<script type="module">
+import { account } from "../account/account.js?v=6";
+const acc = account("mishna");
+acc.mountChip(document.querySelector("#acc"));
+acc.gate();
+</script>
+<script src="app.js?v=1" defer></script>
+</body>
+</html>
