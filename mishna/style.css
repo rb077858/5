@@ -69,3 +69,27 @@ details summary{cursor:pointer;font-weight:600;color:var(--accent)}
 
 footer{text-align:center;color:var(--muted);font-size:.82rem;padding:0 16px 36px}
 .sumlabel{font-size:.85rem;font-weight:700;color:var(--accent);margin:0 0 6px}
+.tabs{overflow-x:auto;scrollbar-width:none}
+.tabs a{white-space:nowrap}
+.done-btn{font:inherit;font-weight:600;display:block;width:100%;margin-top:14px;padding:12px 14px;border-radius:14px;border:2px dashed var(--accent);background:transparent;color:var(--accent);cursor:pointer}
+.done-btn.on{border-style:solid;background:var(--accent);color:var(--surface)}
+.done-btn.big{width:auto;margin:0;border-style:solid;background:var(--accent);color:var(--surface)}
+.steps .done-btn.big{flex:1}
+.row{grid-template-columns:3.6em 1fr auto auto}
+.bar{grid-column:2/5}
+.tick{font:inherit;width:2.1em;height:2.1em;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--accent);cursor:pointer;font-weight:700;padding:0}
+.tick.on{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.row.isdone .name{color:var(--muted)}
+.chk{flex-direction:row;align-items:center;gap:6px;font-size:.9rem;color:var(--ink)}
+.chk input{width:auto}
+#me .card,#run .card+.card{margin-top:14px}
+#me .card:first-child{margin-top:0}
+#me h3{font-family:var(--display);font-weight:400;margin:0 0 8px;font-size:1.3rem}
+textarea{font:inherit;width:100%;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px}
+.acc-note{color:var(--muted);font-size:.9rem}
+.progress{height:8px;border-radius:9px;background:var(--soft);overflow:hidden;margin:12px 0 6px}
+.progress i{display:block;height:100%;background:var(--gold);width:0}
+.gbtn{font:inherit;font-weight:600;display:inline-flex;gap:8px;align-items:center;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.stats div{background:var(--soft);border-radius:12px;padding:8px 12px}
+.stats b{font-family:var(--display);font-weight:400;font-size:1.3rem;color:var(--accent);display:block}

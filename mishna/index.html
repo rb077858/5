@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Suez+One&family=Rubik:wght@400;500;600&family=Frank+Ruhl+Libre:wght@400;500&display=swap">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header class="hero">
@@ -21,7 +21,9 @@
     <p class="tag">כל ששת סדרי משנה: בוחרים משנה ומקבלים הסבר מלא, חלק אחר חלק.</p>
     <nav class="tabs" role="tablist">
       <a href="#/" id="tabPick" role="tab">בחירת משנה</a>
-      <a href="#/list" id="tabList" role="tab">כל המשניות לפי אורך</a>
+      <a href="#/list" id="tabList" role="tab">לפי אורך</a>
+      <a href="#/run" id="tabRun" role="tab">ברצף</a>
+      <a href="#/me" id="tabMe" role="tab">ההתקדמות שלי</a>
     </nav>
   </div>
 </header>
@@ -45,6 +47,7 @@
         <summary>לשון המשנה</summary>
         <p class="mtext" id="mtext"></p>
       </details>
+      <button class="done-btn" id="doneBtn"></button>
       <div class="steps">
         <button class="btn" id="prev">→ הקודמת</button>
         <button class="btn" id="random" title="משנה אקראית">🎲</button>
@@ -61,10 +64,61 @@
         <select id="fSeder"><option value="">כל הסדרים</option></select>
         <input id="fText" type="search" placeholder="סינון לפי מסכת…" autocomplete="off">
         <button class="btn" id="flip" title="להפוך את הסדר">⇅ <span id="flipLbl">מהקצרה לארוכה</span></button>
+        <label class="chk"><input type="checkbox" id="fHide"> להסתיר מה שסיכמתי</label>
       </div>
     </div>
     <ol class="rows" id="rows"></ol>
     <div id="more"></div>
+  </section>
+
+  <section id="run" hidden>
+    <div class="card run-head">
+      <p>משנה אחת אחרי השנייה, בלי אלה שכבר סיכמת. קוראים את ההסבר, מעתיקים לדף, ולוחצים "סיכמתי".</p>
+      <div class="filters">
+        <select id="rBy" aria-label="סדר">
+          <option value="sum">ההסברים הקצרים קודם</option>
+          <option value="text">המשניות הקצרות קודם</option>
+          <option value="book">לפי סדר המשנה</option>
+        </select>
+        <select id="rSeder"><option value="">כל הסדרים</option></select>
+        <input id="rText" type="search" placeholder="רק מסכת…" autocomplete="off">
+      </div>
+      <div class="progress"><i id="rBar"></i></div>
+      <div class="acc-note" id="rNote"></div>
+    </div>
+    <article class="card result" id="rCard">
+      <div class="crumbs" id="rCrumbs"></div>
+      <h2 id="rTitle"></h2>
+      <div class="sumlabel">הסבר</div>
+      <div class="summary" id="rSummary"></div>
+      <details id="rTextBox">
+        <summary>לשון המשנה</summary>
+        <p class="mtext" id="rMtext"></p>
+      </details>
+      <div class="steps">
+        <button class="btn" id="rSkip">דילוג</button>
+        <a class="btn" id="rOpen" href="#/">לדף המשנה</a>
+        <button class="done-btn big" id="rDone">✍️ סיכמתי לדף · הבאה ←</button>
+      </div>
+    </article>
+  </section>
+
+  <section id="me" hidden>
+    <div class="card">
+      <h3>החשבון שלי</h3>
+      <div id="gBox"></div>
+    </div>
+    <div class="card">
+      <h3>מה סיכמתי</h3>
+      <div id="stats"></div>
+    </div>
+    <div class="card">
+      <h3>ייבוא</h3>
+      <p class="acc-note">מדביקים שורות כמו <b>מסכת ערלה פרק א' משנה א'</b>, שורה לכל משנה, והן יסומנו כמשניות שסיכמת. אפשר גם טווח: <b>מסכת ערלה פרק א' משנה א'-ה'</b>, או פרק שלם: <b>מסכת ערלה פרק א'</b>.</p>
+      <textarea id="impText" rows="7" placeholder="מסכת ערלה פרק א' משנה א'&#10;מסכת ערלה פרק א' משנה ב'"></textarea>
+      <div class="steps"><button class="btn" id="impBtn">ייבוא</button><button class="btn" id="expBtn">העתקת הרשימה שלי</button></div>
+      <div id="impOut" class="acc-note"></div>
+    </div>
   </section>
 </main>
 
@@ -75,7 +129,8 @@ import { account } from "../account/account.js?v=6";
 const acc = account("mishna");
 acc.mountChip(document.querySelector("#acc"));
 acc.gate();
+self.mishnaAcc = acc;      // app.js saves what you summarized in this account
 </script>
-<script src="app.js?v=4" defer></script>
+<script src="app.js?v=5" defer></script>
 </body>
 </html>

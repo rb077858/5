@@ -554,6 +554,15 @@ service cloud.firestore {
       }
     }
 
+    // סיכומי משנה: אילו משניות כל משתמש סיכם (mishna_progress/{חשבון}). כל משתמש קורא וכותב רק את שלו
+    match /mishna_progress/{a} {
+      allow read, delete: if isMine(a);
+      allow create, update: if isMine(a) && notBlocked()
+        && request.resource.data.keys().hasOnly(['done', 'at'])
+        && request.resource.data.done is map
+        && request.resource.data.done.size() <= 5000;
+    }
+
     // מאגר משותף: תורנויות מהודעת המדריך. אחראי חדר מוסיף, כולם רואים, רק אדמין מוחק
     match /ch_duties/{date} {
       allow read: if isAdmin() || chMember();
