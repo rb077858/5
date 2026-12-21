@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Suez+One&family=Rubik:wght@400;500;600&family=Frank+Ruhl+Libre:wght@400;500&display=swap">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <header class="hero">
@@ -55,8 +55,9 @@
 
   <section id="list" hidden>
     <div class="card list-head">
-      <p>כל <b id="count"></b> המשניות, מסודרות מ‑1 (הקצרה ביותר) עד <span id="countB"></span> (הארוכה ביותר). האורך נמדד במילים, ובשוויון גובר מספר האותיות.</p>
+      <p>כל <b id="count"></b> המשניות, מסודרות לפי <b id="byNote">אורך המשנה</b>: מ‑1 (המשנה <span id="byWhat">הקצרה ביותר</span>) עד <span id="countB"></span> (המשנה <span id="byWhatB">הארוכה ביותר</span>). האורך נמדד במילים, ובשוויון גובר מספר האותיות.</p>
       <div class="filters">
+        <select id="fBy" aria-label="לפי מה לדרג"><option value="text">לפי אורך המשנה</option><option value="sum">לפי אורך הסיכום</option></select>
         <select id="fSeder"><option value="">כל הסדרים</option></select>
         <input id="fText" type="search" placeholder="סינון לפי מסכת…" autocomplete="off">
         <button class="btn" id="flip" title="להפוך את הסדר">⇅ <span id="flipLbl">מהקצרה לארוכה</span></button>
@@ -75,6 +76,6 @@ const acc = account("mishna");
 acc.mountChip(document.querySelector("#acc"));
 acc.gate();
 </script>
-<script src="app.js?v=2" defer></script>
+<script src="app.js?v=3" defer></script>
 </body>
 </html>

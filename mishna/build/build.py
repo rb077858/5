@@ -1,8 +1,8 @@
-"""Builds Mishna/data from the text of the Mishnah and the summaries.
+"""Builds mishna/data from the text of the Mishnah and the summaries.
 
 The text is the Vilna 1913 edition (public domain), downloaded from Sefaria once and kept in build/cache/.
 The summaries are written by hand in build/summaries/<id>.txt, one line per mishna:  "<chapter>:<mishna> <summary>".
-Run:  python3 Mishna/build/build.py
+Run:  python3 mishna/build/build.py
 """
 import json, os, re, sys, time, urllib.parse, urllib.request
 
@@ -80,7 +80,7 @@ def main():
       json.dump(chapters, open(os.path.join(DATA, 'text', tid + '.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
       sums, n = summaries(tid, chapters)
       json.dump(sums, open(os.path.join(DATA, 'sum', tid + '.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
-      seder['tractates'].append({'id': tid, 'he': he.replace('_', ' '), 'words': [[words(m) for m in c] for c in chapters], 'letters': [[len(m.replace(' ', '')) for m in c] for c in chapters], 'summarized': n})
+      seder['tractates'].append({'id': tid, 'he': he.replace('_', ' '), 'words': [[words(m) for m in c] for c in chapters], 'letters': [[len(m.replace(' ', '')) for m in c] for c in chapters], 'sumWords': [[words(m) for m in c] for c in sums], 'sumLetters': [[len(m.replace(' ', '')) for m in c] for c in sums], 'summarized': n})
       total += sum(len(c) for c in chapters); done += n
     index.append(seder)
   json.dump(index, open(os.path.join(DATA, 'index.json'), 'w'), ensure_ascii=False, separators=(',', ':'))

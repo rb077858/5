@@ -41,7 +41,7 @@ const SITES = [
   { id: 'quotes', name: 'ציטוטי השכבה', icon: '💬', url: '../quotes/' },
   { id: 'luz', name: 'מערכת שעות', icon: '🗓️', url: '../luz/', note: 'המערכת עצמה גלויה תמיד. הנעילה חלה על ההתראות וההודעות האישיות, ועל הדף.' },
   { id: 'milim', name: 'מחזור המלכים במילים', icon: '✍️', url: '../milim/', note: 'הנתונים כתובים בתוך הדף עצמו, ולכן הנעילה רק מסתירה אותו (מי שמבין בקוד יכול לראות).' },
-  { id: 'mishna', name: 'סיכומי משנה', icon: '📜', url: '../Mishna/' },
+  { id: 'mishna', name: 'סיכומי משנה', icon: '📜', url: '../mishna/' },
   { id: 'teachers', name: 'אנשי הצוות', icon: '📇', url: '../teachers/', fixed: 'verified', note: 'תמיד רק למאומתים (קבוע בקוד ובכללי השרת), כי יש בו מספרי טלפון.' },
 ];
 // three kinds of visitors: guest, user (signed up), verified user (verified by the admin)

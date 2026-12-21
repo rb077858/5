@@ -2,8 +2,9 @@
 // Data (built by build/build.py): data/index.json (structure and word counts), data/text/<id>.json, data/sum/<id>.json.
 'use strict';
 const $ = s => document.querySelector(s);
-const V = 1;                                 // raise when the data changes, so browsers do not keep the old files
-const S = { index: null, all: [], byKey: new Map(), cache: {}, cur: null, list: [], shown: 0, reverse: false };
+const V = 2;                                 // raise when the data changes, so browsers do not keep the old files
+const S = { index: null, all: [], byKey: new Map(), cache: {}, cur: null, list: [], shown: 0, reverse: false,
+  by: localStorage.getItem('mishna-by') === 'sum' ? 'sum' : 'text' };   // rank by the length of the mishna or of its summary
 
 // ---------- Hebrew numerals ----------
 const ONES = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'], TENS = ['', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ'];
@@ -30,7 +31,7 @@ async function start() {
   for (const seder of S.index) for (const t of seder.tractates) {
     t.seder = seder;
     t.words.forEach((ch, c) => ch.forEach((w, i) => {
-      const m = { t, c: c + 1, i: i + 1, w, l: t.letters[c][i], n: S.all.length };
+      const m = { t, c: c + 1, i: i + 1, w, l: t.letters[c][i], sw: t.sumWords[c][i], sl: t.sumLetters[c][i], n: S.all.length };
       S.all.push(m); S.byKey.set(key(m), m);
     }));
   }
@@ -49,6 +50,8 @@ async function start() {
   $('#random').onclick = () => { const m = S.all[Math.floor(Math.random() * S.all.length)]; go(m.t, m.c, m.i); };
   $('#fSeder').onchange = $('#fText').oninput = () => buildList();
   $('#flip').onclick = () => { S.reverse = !S.reverse; buildList(); };
+  $('#fBy').onchange = () => { setBy($('#fBy').value); buildList(); };
+  setBy(S.by);
   new IntersectionObserver(e => { if (e[0].isIntersecting) more(); }, { rootMargin: '600px' }).observe($('#more'));
   addEventListener('hashchange', route);
   route();
@@ -58,11 +61,21 @@ const findT = id => S.index.flatMap(s => s.tractates).find(t => t.id === id);
 const tractateOf = sid => S.index.find(s => s.id === sid).tractates[0];
 const nameOf = m => m.t.he + ' ' + heNum(m.c) + ', ' + heNum(m.i);
 
-// the length rank: words, then letters, then the order of the book
+// two length ranks, of the mishna and of its summary: words, then letters, then the order of the book
 function rankAll() {
-  const sorted = [...S.all].sort((a, b) => a.w - b.w || a.l - b.l || a.n - b.n);
-  sorted.forEach((m, r) => m.rank = r + 1);
-  S.sorted = sorted;
+  S.sortedText = [...S.all].sort((a, b) => a.w - b.w || a.l - b.l || a.n - b.n);
+  S.sortedText.forEach((m, r) => m.rank = r + 1);
+  S.sortedSum = [...S.all].sort((a, b) => a.sw - b.sw || a.sl - b.sl || a.n - b.n);
+  S.sortedSum.forEach((m, r) => m.srank = r + 1);
+}
+const sorted = () => S.by === 'sum' ? S.sortedSum : S.sortedText;
+const lenOf = m => S.by === 'sum' ? m.sw : m.w;
+const rankOf = m => S.by === 'sum' ? m.srank : m.rank;
+function setBy(by) {
+  S.by = by; localStorage.setItem('mishna-by', by); $('#fBy').value = by;
+  $('#byWhat').textContent = by === 'sum' ? 'שהסיכום שלה הקצר ביותר' : 'הקצרה ביותר';
+  $('#byWhatB').textContent = by === 'sum' ? 'שהסיכום שלה הארוך ביותר' : 'הארוכה ביותר';
+  $('#byNote').textContent = by === 'sum' ? 'אורך הסיכום' : 'אורך המשנה';
 }
 
 // ---------- routing ----------
@@ -71,7 +84,7 @@ function route() {
   const isList = h === 'list';
   $('#pick').hidden = isList; $('#list').hidden = !isList;
   $('#tabPick').classList.toggle('on', !isList); $('#tabList').classList.toggle('on', isList);
-  if (isList) { if (!S.list.length) buildList(); return; }
+  if (isList) { if (!S.list.length || S.jumpTo) buildList(); return; }
   let [tid, c, i] = h.split('/');
   let m = S.byKey.get(tid + '/' + c + '/' + i);
   if (!m) {
@@ -102,9 +115,13 @@ async function show(m) {
   $('#textBox').open = !sum || $('#textBox').open;
   $('#mtext').textContent = text;
   $('#meta').innerHTML = `<span class="pill">${m.w} מילים</span>`
-    + `<a class="pill" href="#/list" data-rank="${m.rank}">מקום ${m.rank.toLocaleString('he')} מתוך ${S.all.length.toLocaleString('he')} באורך</a>`
+    + `<a class="pill" href="#/list" data-by="text">מקום ${m.rank.toLocaleString('he')} מתוך ${S.all.length.toLocaleString('he')} באורך המשנה</a>`
+    + `<a class="pill" href="#/list" data-by="sum">מקום ${m.srank.toLocaleString('he')} באורך הסיכום</a>`
     + `<span class="pill">${d.text[m.c - 1].length} משניות בפרק</span>`;
-  $('#meta [data-rank]').onclick = () => { S.jumpTo = m; };
+  $('#meta').querySelectorAll('[data-by]').forEach(a => a.onclick = () => {
+    S.jumpTo = m;
+    if (S.by !== a.dataset.by) { setBy(a.dataset.by); S.list = []; }
+  });
 }
 function fillSelects(m) {
   const opts = (el, list, val) => { el.innerHTML = ''; list.forEach(([v, l]) => el.add(new Option(l, v))); el.value = val; };
@@ -117,7 +134,7 @@ function fillSelects(m) {
 // ---------- the list, shortest to longest ----------
 function buildList() {
   const sid = $('#fSeder').value, q = $('#fText').value.trim().replace(/^מסכת\s*/, '');
-  S.list = S.sorted.filter(m => (!sid || m.t.seder.id === sid) && (!q || m.t.he.includes(q)));
+  S.list = sorted().filter(m => (!sid || m.t.seder.id === sid) && (!q || m.t.he.includes(q)));
   if (S.reverse) S.list.reverse();
   $('#flipLbl').textContent = S.reverse ? 'מהארוכה לקצרה' : 'מהקצרה לארוכה';
   $('#rows').innerHTML = ''; S.shown = 0;
@@ -127,17 +144,17 @@ function buildList() {
   more(Math.max(until, 150));
   if (j) requestAnimationFrame(() => { const r = document.getElementById('r' + j.n); if (r) { r.classList.add('hit'); r.scrollIntoView({ block: 'center' }); } });
 }
-const MAXW = () => S.sorted[S.sorted.length - 1].w;
+const MAXW = () => lenOf(sorted()[sorted().length - 1]);
 function more(n = 150) {
   if ($('#list').hidden || S.shown >= S.list.length) return;
   const part = S.list.slice(S.shown, S.shown + n);
   S.shown += part.length;
   const max = MAXW();
   $('#rows').insertAdjacentHTML('beforeend', part.map(m => `<li><a class="row" id="r${m.n}" href="#/${key(m)}">
-    <span class="rank">${m.rank}</span>
+    <span class="rank">${rankOf(m)}</span>
     <span class="name">${esc(nameOf(m))}<small>סדר ${esc(m.t.seder.he)}</small></span>
-    <span class="len">${m.w} מילים</span>
-    <span class="bar"><i style="width:${(100 * m.w / max).toFixed(1)}%"></i></span>
+    <span class="len">${lenOf(m)} מילים</span>
+    <span class="bar"><i style="width:${(100 * lenOf(m) / max).toFixed(1)}%"></i></span>
   </a></li>`).join(''));
 }
 
