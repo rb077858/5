@@ -68,3 +68,4 @@ details summary{cursor:pointer;font-weight:600;color:var(--accent)}
 #more{height:40px}
 
 footer{text-align:center;color:var(--muted);font-size:.82rem;padding:0 16px 36px}
+.sumlabel{font-size:.85rem;font-weight:700;color:var(--accent);margin:0 0 6px}
