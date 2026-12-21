@@ -67,8 +67,9 @@ h2{font-family:var(--display);font-weight:400;font-size:1.7rem;margin:34px 0 16p
 .s-quotes{--c:#D9480F;--soft:#FFF1E6}
 .s-luz{--c:#1F5BD6;--soft:#E3EBFC}
 .s-milim{--c:#4A33C4;--soft:#ECE9FB}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .s-quotes{--c:#FF8A4C;--soft:#3A2118}:root:not([data-theme="light"]) .s-luz{--c:#7EA6FF;--soft:#1F2A44}:root:not([data-theme="light"]) .s-milim{--c:#9C8CFF;--soft:#2A2550}}
-:root[data-theme="dark"] .s-quotes{--c:#FF8A4C;--soft:#3A2118}:root[data-theme="dark"] .s-luz{--c:#7EA6FF;--soft:#1F2A44}:root[data-theme="dark"] .s-milim{--c:#9C8CFF;--soft:#2A2550}
+.s-teachers{--c:#128C4A;--soft:#DDF5E7}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .s-quotes{--c:#FF8A4C;--soft:#3A2118}:root:not([data-theme="light"]) .s-luz{--c:#7EA6FF;--soft:#1F2A44}:root:not([data-theme="light"]) .s-milim{--c:#9C8CFF;--soft:#2A2550}:root:not([data-theme="light"]) .s-teachers{--c:#4ED68A;--soft:#163325}}
+:root[data-theme="dark"] .s-quotes{--c:#FF8A4C;--soft:#3A2118}:root[data-theme="dark"] .s-luz{--c:#7EA6FF;--soft:#1F2A44}:root[data-theme="dark"] .s-milim{--c:#9C8CFF;--soft:#2A2550}:root[data-theme="dark"] .s-teachers{--c:#4ED68A;--soft:#163325}
 
 footer{text-align:center;color:var(--muted);font-size:.85rem;padding:8px 16px 40px}
 footer b{font-family:var(--display);font-weight:400;color:var(--ink)}
@@ -121,6 +122,15 @@ footer b{font-family:var(--display);font-weight:400;color:var(--ink)}
       </div>
       <p>מה יש עכשיו ומה אחר כך, עם התראות לפני כל שיעור.</p>
       <span class="go">למערכת <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
+    </a>
+
+    <a class="site s-teachers" href="teachers/">
+      <div class="head">
+        <span class="icon">📇</span>
+        <div><h3>אנשי הצוות <span class="badge">למאומתים</span></h3><div class="url">reembir.com/5/teachers</div></div>
+      </div>
+      <p>כל צוות הישיבה, עם כפתור להתקשר וכפתור לוואטסאפ.</p>
+      <span class="go">לרשימה <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
     </a>
 
     <a class="site s-milim" href="milim/">

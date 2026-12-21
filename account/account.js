@@ -16,7 +16,9 @@ import { normPhone, showPhone, nameKey, deviceName } from './util.js?v=1';
 
 export { firebase, normPhone, showPhone, nameKey, deviceName };
 
-const SITE_NAMES = { luz: 'מערכת השעות', quotes: 'ציטוטי השכבה', milim: 'מחזור המלכים במילים', home: 'דף הבית' };
+const SITE_NAMES = { luz: 'מערכת השעות', quotes: 'ציטוטי השכבה', milim: 'מחזור המלכים במילים', teachers: 'אנשי הצוות', home: 'דף הבית' };
+// sites whose access is fixed in code and in firestore.rules, whatever config/site says (private data: staff phone numbers)
+export const FIXED_ACCESS = { teachers: 'verified' };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let single = null;
@@ -57,7 +59,7 @@ export function account(site) {
     st.loading = authLoading || !st.site_cfg;
     const u = st.user;
     st.blocked = !!u?.blocked;
-    st.access = st.site_cfg?.pages?.[site]?.access || 'guest';
+    st.access = FIXED_ACCESS[site] || st.site_cfg?.pages?.[site]?.access || 'guest';
     st.verified = !!u?.verified;
     st.allowed = st.access === 'guest' || (!!u && !st.blocked && (st.access === 'registered' || st.verified));
     st.pending = !!u && !st.blocked && st.access === 'verified' && !st.verified;
@@ -326,7 +328,7 @@ export function account(site) {
       // while loading, cover only a site that was closed last time (so open sites never flash a spinner)
       let wasOpen = false; try { wasOpen = localStorage.getItem('acc-open-' + site) === '1'; } catch {}
       if (!s.loading) try { localStorage.setItem('acc-open-' + site, s.allowed ? '1' : '0'); } catch {}
-      cover.classList.toggle('hidden', s.loading ? wasOpen || s.site_cfg?.pages?.[site]?.access === 'guest' : !lock);
+      cover.classList.toggle('hidden', s.loading ? wasOpen || (!FIXED_ACCESS[site] && s.site_cfg?.pages?.[site]?.access === 'guest') : !lock);
       cover.classList.toggle('acc-gate-loading', s.loading);
       if (s.loading) { cover.innerHTML = '<div class="acc-gate-card"><div class="acc-spin"></div></div>'; return; }
       if (!lock) return;
