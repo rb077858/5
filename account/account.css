@@ -10,12 +10,19 @@
 .acc-bg{position:fixed;inset:0;z-index:1000;background:rgba(8,10,14,.5);display:flex;align-items:flex-end;justify-content:center;
   opacity:0;pointer-events:none;transition:opacity .2s;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 .acc-bg.open{opacity:1;pointer-events:auto}
-.acc-sheet{position:relative;width:100%;max-width:480px;max-height:92vh;overflow:auto;background:var(--acc-bg);color:var(--acc-ink);
-  border-radius:22px 22px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));transform:translateY(30px);transition:transform .25s cubic-bezier(.2,.9,.3,1.2);
+.acc-sheet{position:relative;width:100%;max-width:480px;max-height:92vh;overflow:hidden;display:flex;flex-direction:column;background:var(--acc-bg);color:var(--acc-ink);
+  border-radius:22px 22px 0 0;padding:0;transform:translateY(30px);transition:transform .25s cubic-bezier(.2,.9,.3,1.2);
   font-family:Rubik,system-ui,sans-serif;direction:rtl;text-align:right;box-shadow:0 -10px 40px rgba(0,0,0,.2)}
 .acc-bg.open .acc-sheet{transform:none}
 @media (min-width:600px){.acc-bg{align-items:center}.acc-sheet{border-radius:22px}}
-.acc-x{position:absolute;top:14px;left:14px;width:38px;height:38px;border-radius:12px;border:1px solid var(--acc-line);background:var(--acc-soft);color:var(--acc-ink);font-size:16px;cursor:pointer}
+/* top bar stays in place while the content scrolls: close button + a handle to swipe the sheet down */
+.acc-top{position:relative;flex:none;height:52px;touch-action:none;cursor:grab}
+.acc-grab{position:absolute;top:8px;left:50%;width:44px;height:5px;margin-left:-22px;border-radius:9px;background:var(--acc-line)}
+@media (min-width:600px){.acc-grab{display:none}}
+.acc-x{position:absolute;top:10px;left:12px;width:42px;height:42px;border-radius:14px;border:1px solid var(--acc-line);background:var(--acc-soft);color:var(--acc-ink);font-size:18px;cursor:pointer;display:grid;place-items:center}
+.acc-x:hover{filter:brightness(.95)}
+.acc-body{overflow:auto;overscroll-behavior:contain;padding:0 18px calc(22px + env(safe-area-inset-bottom))}
+.acc-close-row{display:flex;justify-content:center;margin-top:16px}
 .acc-sheet h2{margin:0 0 8px;font-size:1.35rem;font-family:"Suez One",Rubik,serif;font-weight:400}
 .acc-sheet h3{margin:20px 0 8px;font-size:1rem}
 .acc-hint{color:var(--acc-muted);font-size:.9rem;line-height:1.5;margin:4px 0}

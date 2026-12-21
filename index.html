@@ -31,7 +31,7 @@ a{color:inherit;text-decoration:none}
 .wrap{max-width:1040px;margin:0 auto;padding-inline:16px}
 
 /* hero */
-.hero{position:relative;color:var(--hero-ink);background:linear-gradient(180deg,var(--sky1) 0%,var(--sky2) 100%);overflow:hidden;padding-top:max(44px,env(safe-area-inset-top))}
+.hero{position:relative;color:var(--hero-ink);background:linear-gradient(180deg,var(--sky1) 0%,var(--sky2) 100%);overflow:hidden;padding-top:calc(max(16px,env(safe-area-inset-top)) + 60px)}
 .stars{position:absolute;inset:0;pointer-events:none}
 .stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;opacity:.7;animation:tw 3.5s ease-in-out infinite}
 @keyframes tw{50%{opacity:.15}}
@@ -161,7 +161,7 @@ footer b{font-family:var(--display);font-weight:400;color:var(--ink)}
 })();
 </script>
 <script type="module">
-import { account } from "./account/account.js?v=7";
+import { account } from "./account/account.js?v=8";
 const acc = account("home");
 acc.mountChip(document.getElementById("accSlot"));
 // a random quote, only for whoever may see the quotes

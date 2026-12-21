@@ -6,7 +6,7 @@
 // Verification is one status per user (users/{acct}.verified); a user asks for it (verifyRequest) and the admin decides.
 //
 // Usage in a page:
-//   import { account } from '../account/account.js?v=7';
+//   import { account } from '../account/account.js?v=8';
 //   const acc = account('quotes');            // the site id
 //   acc.mountChip(document.querySelector('#accountSlot'));
 //   acc.on(s => { if (s.allowed) show(); });  // s: { loading, user, acct, uid, access, allowed, pending, blocked }
@@ -53,15 +53,21 @@ export function account(site) {
 
   // ---------- styles + sheet ----------
   const link = document.createElement('link');
-  link.rel = 'stylesheet'; link.href = new URL('account.css?v=2', import.meta.url).href;
+  link.rel = 'stylesheet'; link.href = new URL('account.css?v=3', import.meta.url).href;
   document.head.append(link);
   const bg = document.createElement('div');
-  bg.className = 'acc-bg'; bg.innerHTML = '<div class="acc-sheet" role="dialog" aria-modal="true"><button class="acc-x" aria-label="סגירה">✕</button><div class="acc-body"></div></div>';
+  bg.className = 'acc-bg'; bg.innerHTML = '<div class="acc-sheet" role="dialog" aria-modal="true"><div class="acc-top"><span class="acc-grab"></span><button class="acc-x" aria-label="סגירה">✕</button></div><div class="acc-body"></div></div>';
   document.body.append(bg);
   const body = bg.querySelector('.acc-body');
   const close = () => bg.classList.remove('open');
   bg.addEventListener('click', e => { if (e.target === bg || e.target.closest('.acc-x')) close(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  // swipe the sheet down by its top bar to close it
+  { const sheet = bg.querySelector('.acc-sheet'), top = bg.querySelector('.acc-top'); let y0 = null, dy = 0;
+    top.addEventListener('pointerdown', e => { if (e.target.closest('.acc-x')) return; y0 = e.clientY; dy = 0; top.setPointerCapture(e.pointerId); sheet.style.transition = 'none'; });
+    top.addEventListener('pointermove', e => { if (y0 == null) return; dy = Math.max(0, e.clientY - y0); sheet.style.transform = `translateY(${dy}px)`; });
+    const end = () => { if (y0 == null) return; y0 = null; sheet.style.transition = ''; sheet.style.transform = ''; if (dy > 80) close(); };
+    top.addEventListener('pointerup', end); top.addEventListener('pointercancel', end); }
   const show = html => { body.innerHTML = html; bg.classList.add('open'); };
   const toast = t => { let el = document.querySelector('.acc-toast'); if (!el) { el = document.createElement('div'); el.className = 'acc-toast'; document.body.append(el); } el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 3200); };
   api.toast = toast;
@@ -342,10 +348,12 @@ export function account(site) {
         <label class="acc-field"><span>מספר טלפון</span><input name="ph" type="tel" dir="ltr" maxlength="20" value="${esc(showPhone(u.phone))}"></label>
         <p class="acc-err"></p>
         <div class="acc-actions"><button type="button" class="acc-btn danger" data-leave>מחיקת החשבון</button><button class="acc-btn primary" type="submit">שמירה</button></div>
-      </form></div>`;
+      </form>
+      <div class="acc-close-row"><button type="button" class="acc-btn" data-close-acc>סגירה</button></div></div>`;
     if (open) show(html); else body.innerHTML = html;
     const f = body.querySelector('form'), err = body.querySelector('.acc-err');
     body.querySelectorAll('[data-req]').forEach(b => b.onclick = () => requestAccess());
+    body.querySelector('[data-close-acc]').onclick = close;
     if (!u.google) googleApp();
     body.querySelectorAll('[data-gp]').forEach(b => b.onclick = async () => {
       const on = b.dataset.gp === 'on';
