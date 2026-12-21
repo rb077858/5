@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Suez+One&family=Rubik:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="../luz/style.css?v=13">
-<link rel="stylesheet" href="admin.css?v=15">
+<link rel="stylesheet" href="admin.css?v=16">
 <script src="../luz/firebase-config.js"></script>
 </head>
 <body>
@@ -121,6 +121,14 @@
         <label class="row" style="margin-top:12px"><input type="checkbox" id="aNVerify"> <span>מישהו מבקש להיות משתמש מאומת</span></label>
         <label class="row"><input type="checkbox" id="aNSignup"> <span>כל הרשמה חדשה</span></label>
         <p class="hint" id="aNotifDevs"></p>
+      </details>
+      <details class="card pad" id="preBox">
+        <summary><b>📱 מאומתים מראש</b> <span class="hint" id="preCount"></span></summary>
+        <p class="hint">מי שנרשם עם אחד מהמספרים האלה הופך למשתמש מאומת לבד, בלי לחכות לך. מי שכבר רשום עם מספר מהרשימה מאומת מיד. הרשימה נשמרת רק בשרת, ורק אתה רואה אותה.</p>
+        <textarea class="input" id="preAdd" rows="3" dir="ltr" placeholder="050-1234567, 052-7654321 …"></textarea>
+        <p class="err" id="preErr"></p>
+        <div class="actions"><button class="btn primary" id="preGo">הוספה לרשימה</button></div>
+        <div id="preList"></div>
       </details>
       <div class="card pad">
         <div class="row wrapline">
@@ -287,6 +295,6 @@
 </div></div>
 
 <div class="toast" id="toast"></div>
-<script type="module" src="admin.js?v=20"></script>
+<script type="module" src="admin.js?v=21"></script>
 </body>
 </html>

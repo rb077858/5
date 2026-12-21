@@ -55,7 +55,14 @@ service cloud.firestore {
         && nameOwner(request.resource.data.nameKey) == a
         && !('blocked' in request.resource.data) && !('groupOverride' in request.resource.data) && !('verified' in request.resource.data);
       // a student edits only their own details; approval and blocking are the admin's
-      allow update: if isAdmin() || (isMine(a)
+      allow update: if isAdmin()
+        // a phone on the admin's pre-verified list (preverified/{phone}) may verify itself, and nothing else changes
+        || (isMine(a)
+          && resource.data.get('blocked', false) != true && resource.data.get('verified', false) != true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['verified', 'verifyRequest'])
+          && request.resource.data.verified == true && !('verifyRequest' in request.resource.data)
+          && exists(/databases/$(database)/documents/preverified/$(resource.data.phone)))
+        || (isMine(a)
         && resource.data.get('blocked', false) != true
         && validProfile(request.resource.data)
         && request.resource.data.diff(resource.data).affectedKeys()
@@ -98,6 +105,11 @@ service cloud.firestore {
         && newAccountOrMine(request.resource.data.account));
       allow update: if isAdmin();
       allow delete: if isAdmin() || isMine(resource.data.account) || (signedIn() && orphan(resource.data.account));
+    }
+
+    // מספרי טלפון שמאומתים מראש: מי שנרשם עם אחד מהם הופך למאומת לבד. רק המנהל רואה ועורך את הרשימה.
+    match /preverified/{phone} {
+      allow read, write: if isAdmin();
     }
 
     // הגדרות פרטיות של המנהל (למשל המכשירים שמקבלים התראות על בקשות אימות): רק המנהל.

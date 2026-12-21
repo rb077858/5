@@ -100,7 +100,8 @@ async function enter(user) {
     S.game = { daily: 10 };
     S.anotif = { verify: true }; renderANotif();
     S.staff = { staff: [{ id: 't1', name: 'הרב ישראל ישראלי', phone: '0501234567', wa: true }, { id: 't2', name: 'משה כהן', phone: '0527654321', wa: false }] };
-    renderQuotes(); renderBoard(); renderGameCfg(); renderStaff();
+    S.pre = [{ phone: '0501112233' }];
+    renderQuotes(); renderBoard(); renderGameCfg(); renderStaff(); renderPre();
     renderUsers();
   } else {
     const { db, F } = S.fb;
@@ -112,12 +113,13 @@ async function enter(user) {
       toast('המערכת עודכנה לגרסה החדשה (שינויים לתאריכים נשמרו)');
     }
     F.onSnapshot(F.doc(db, 'config', 'schedule'), s => { if (s.exists() && !isDirty()) setPublished(s.data()); else if (s.exists()) S.published = s.data(); });
-    F.onSnapshot(F.collection(db, 'users'), s => { S.users = s.docs.map(d => ({ id: d.id, ...d.data() })); renderUsers(); renderAudHint(); renderSites(); });
+    F.onSnapshot(F.collection(db, 'users'), s => { S.users = s.docs.map(d => ({ id: d.id, ...d.data() })); renderUsers(); renderAudHint(); renderSites(); renderPre(); });
     F.onSnapshot(F.doc(db, 'config', 'site'), s => { S.site = s.exists() ? s.data() : {}; renderUsers(); renderSites(); });
     F.onSnapshot(F.collection(db, 'scores'), s => { S.scores = s.docs.map(d => ({ id: d.id, ...d.data() })); renderSites(); renderBoard(); }, () => {});
     F.onSnapshot(F.doc(db, 'private', 'admin'), s => { S.anotif = s.data() || {}; renderANotif(); }, () => {});
     F.onSnapshot(F.doc(db, 'config', 'game'), s => { S.game = s.data() || {}; renderGameCfg(); renderBoard(); }, () => {});
     F.onSnapshot(F.doc(db, 'content', 'quotes'), s => { S.quotes = s.exists() ? s.data() : { quotes: [], people: {} }; renderQuotes(); }, () => {});
+    F.onSnapshot(F.collection(db, 'preverified'), s => { S.pre = s.docs.map(d => ({ phone: d.id, ...d.data() })); renderPre(); }, () => {});
     F.onSnapshot(F.doc(db, 'content', 'teachers'), s => { S.staff = s.exists() ? s.data() : { staff: [] }; renderStaff(); renderSites(); }, () => {});
     F.onSnapshot(F.query(F.collection(db, 'messages'), F.orderBy('createdAt', 'desc'), F.limit(100)), s => { S.messages = s.docs.map(d => ({ id: d.id, ...d.data() })); renderMessages(); });
     F.onSnapshot(F.doc(db, 'sent', 'status'), s => { S.status = s.exists() ? s.data() : null; renderStatus(); }, () => renderStatus());
@@ -604,6 +606,43 @@ async function setVerified(u, on) {
   const { F } = S.fb;
   await updateUser(u, on ? { verified: true, verifyRequest: F.deleteField() } : { verified: F.deleteField() });
 }
+// ---------- pre-verified phones (preverified/{phone}) ----------
+S.pre = [];
+function renderPre() {
+  const el = $('#preList'); if (!el) return;
+  $('#preCount').textContent = S.pre.length ? `(${S.pre.length})` : '';
+  const byPhone = new Map(S.users.map(u => [u.phone, u]));
+  el.innerHTML = [...S.pre].sort((a, b) => a.phone.localeCompare(b.phone)).map(p => {
+    const u = byPhone.get(p.phone);
+    const st = !u ? '<span class="tag">עוד לא נרשם</span>' : u.verified ? `<span class="tag ok">✓ ${esc(u.firstName)} ${esc(u.lastName)}</span>` : `<span class="tag wait">${esc(u.firstName)} ${esc(u.lastName)} · לא מאומת</span>`;
+    return `<div class="prerow" data-pre="${p.phone}"><span class="ph">${showPhone(p.phone)}</span><span class="grow">${st}</span><button class="btn icon" data-preop="del" aria-label="הסרה">${ICON.trash}</button></div>`;
+  }).join('');
+}
+$('#preGo').onclick = async () => {
+  const raw = $('#preAdd').value.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean);
+  const good = [...new Set(raw.map(normPhone).filter(Boolean))], bad = raw.filter(x => !normPhone(x));
+  $('#preErr').textContent = bad.length ? `לא מספר נייד: ${bad.slice(0, 5).join(', ')}` : '';
+  if (!good.length) return;
+  const reg = S.users.filter(u => good.includes(u.phone) && !u.verified && !u.blocked);
+  if (S.demo) { good.forEach(p => S.pre.some(x => x.phone === p) || S.pre.push({ phone: p })); reg.forEach(u => { u.verified = true; u.verifyRequest = null; }); renderPre(); renderUsers(); }
+  else {
+    try {
+      const { db, F } = S.fb, b = F.writeBatch(db);
+      good.forEach(p => b.set(F.doc(db, 'preverified', p), { at: F.serverTimestamp() }));
+      reg.forEach(u => b.update(F.doc(db, 'users', u.id), { verified: true, verifyRequest: F.deleteField() }));
+      await b.commit();
+    } catch (e) { toast('שגיאה: ' + (e.code || e.message)); return; }
+  }
+  toast(`נוספו ${good.length} מספרים${reg.length ? `, ${reg.length} משתמשים אומתו עכשיו` : ''} ✓`);
+  if (!bad.length) $('#preAdd').value = '';
+};
+$('#preList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-preop]'); if (!b) return;
+  const phone = b.closest('[data-pre]').dataset.pre;
+  if (!confirm(`להסיר את ${showPhone(phone)} מהרשימה? (מי שכבר אומת נשאר מאומת)`)) return;
+  if (S.demo) { S.pre = S.pre.filter(x => x.phone !== phone); renderPre(); return; }
+  try { const { db, F } = S.fb; await F.deleteDoc(F.doc(db, 'preverified', phone)); } catch (x) { toast('שגיאה: ' + (x.code || x.message)); }
+});
 async function denyRequest(u) {
   if (S.demo) { u.verifyRequest = null; renderUsers(); renderSites(); return; }
   await updateUser(u, { verifyRequest: S.fb.F.deleteField() });
