@@ -316,7 +316,6 @@ function renderDoneList() {
   if (box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;   // don't wipe what is being typed
   const D = S.dl, tags = allTags();
   if (D.filter && D.filter !== '∅' && !tags.some(x => x[0] === D.filter)) D.filter = '';
-  if (D.quick && !tags.some(x => x[0] === D.quick)) D.quick = '';
   let l = S.all.filter(isDone);
   const untagged = l.filter(m => !tagsOf(m).length).length;
   if (D.filter === '∅') l = l.filter(m => !tagsOf(m).length);
@@ -327,7 +326,7 @@ function renderDoneList() {
     <div class="tags-line"><span class="tlabel">הצגה</span>${chip('', 'הכל', !D.filter, 'data-f')}${chip('∅', `בלי תג (${untagged})`, D.filter === '∅', 'data-f')}
       ${tags.map(([t, n]) => chip(t, esc(t) + ' (' + n + ')', D.filter === t, 'data-f')).join('')}</div>
     <div class="tags-line"><span class="tlabel">סימון מהיר</span>${chip('', 'כבוי', !D.quick, 'data-q')}
-      ${tags.map(([t]) => chip(t, esc(t), D.quick === t, 'data-q')).join('')}
+      ${[...tags.map(x => x[0]), ...(D.quick && !tags.some(x => x[0] === D.quick) ? [D.quick] : [])].map(t => chip(t, esc(t), D.quick === t, 'data-q')).join('')}
       <form class="tag-new inline" id="qNew"><input name="t" maxlength="30" placeholder="תג חדש לסימון מהיר" autocomplete="off"><button class="btn">בחירה</button></form></div>
     ${D.quick ? `<p class="acc-note">לחיצה על משנה מוסיפה לה את התג <b>${esc(D.quick)}</b> (לחיצה נוספת מסירה).</p>` : ''}
     <div class="tags-line"><span class="tlabel">סדר</span>${chip('new', 'אחרון שסימנתי', D.order === 'new', 'data-o')}${chip('book', 'לפי סדר המשנה', D.order === 'book', 'data-o')}</div>
