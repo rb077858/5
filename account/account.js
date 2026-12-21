@@ -6,7 +6,7 @@
 // Verification is one status per user (users/{acct}.verified); a user asks for it (verifyRequest) and the admin decides.
 //
 // Usage in a page:
-//   import { account } from '../account/account.js?v=4';
+//   import { account } from '../account/account.js?v=6';
 //   const acc = account('quotes');            // the site id
 //   acc.mountChip(document.querySelector('#accountSlot'));
 //   acc.on(s => { if (s.allowed) show(); });  // s: { loading, user, acct, uid, access, allowed, pending, blocked }
@@ -93,7 +93,7 @@ export function account(site) {
         listen(acct);
       }, () => signedOut()));
       function listen(acct) {
-        let touched = false;
+        let touched = false, preTried = false;
         inner.push(F.onSnapshot(F.doc(db, 'users', acct), snap => {
           st.user = snap.exists() ? { id: acct, ...snap.data() } : null;
           authLoading = false;
@@ -103,6 +103,11 @@ export function account(site) {
             const upd = { lastSeen: F.serverTimestamp(), ...extraFields(st.user) };
             if (!st.user.devices?.[user.uid]) upd[`devices.${user.uid}`] = { name: deviceName(), token: null, at: F.serverTimestamp() };
             F.updateDoc(snap.ref, upd).catch(() => {});
+          }
+          // the admin may have put this phone on the pre-verified list: then the server lets the user mark themself verified
+          if (st.user && !st.user.verified && !st.user.blocked && st.user.phone && !preTried) {
+            preTried = true;
+            F.updateDoc(snap.ref, { verified: true, verifyRequest: F.deleteField() }).then(() => toast('החשבון אומת ✓'), () => {});
           }
           if (snap.exists() && bg.classList.contains('open') && body.querySelector('[data-view=account]')) renderAccount();
         }, () => {
