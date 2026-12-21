@@ -147,3 +147,10 @@
 .anotif summary::after{content:"▾";float:left;color:var(--muted)}
 .anotif[open] summary::after{content:"▴"}
 .anotif label.row{gap:8px;align-items:center;cursor:pointer}
+.tcard{display:flex;gap:10px;align-items:center}
+.tcard .grow{min-width:0}
+.tcard .tn{font-weight:600}
+.tcard .tp{color:var(--muted);font-size:.88rem;direction:ltr;text-align:right}
+.tcard .ops{display:flex;gap:4px;flex:none}
+.tcard .wa{border-radius:999px;padding:4px 10px;font-size:.8rem;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
+.tcard .wa.on{background:#DDF5E7;color:#12693A;border-color:#9FDDB9}

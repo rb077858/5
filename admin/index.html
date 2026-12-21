@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Suez+One&family=Rubik:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="../luz/style.css?v=13">
-<link rel="stylesheet" href="admin.css?v=14">
+<link rel="stylesheet" href="admin.css?v=15">
 <script src="../luz/firebase-config.js"></script>
 </head>
 <body>
@@ -38,6 +38,7 @@
       <button data-tab="users" class="on">משתמשים <span class="count" id="usersCount"></span><span class="pend hidden" id="pendCount"></span></button>
       <button data-tab="sites">אתרים</button>
       <button data-tab="quotes">ציטוטים</button>
+      <button data-tab="staff">צוות</button>
       <span class="tabsep">לוז</span>
       <button data-tab="schedule">מערכת</button>
       <button data-tab="messages">הודעות</button>
@@ -210,6 +211,26 @@
       </div>
     </section>
 
+    <!-- staff (content/teachers) -->
+    <section data-pane="staff" class="hidden">
+      <div class="card pad">
+        <div class="row wrapline">
+          <h3 class="grow" style="margin:0">📇 אנשי הצוות <span class="count" id="tCount"></span></h3>
+          <a class="btn small" href="../teachers/" target="_blank">פתיחה ↗</a>
+          <button class="btn small primary" id="tAdd">+ איש צוות</button>
+        </div>
+        <p class="hint" style="margin:8px 0 0">הרשימה נשמרת רק בשרת (לא במאגר הציבורי), ונפתחת רק למשתמשים מאומתים. שינוי כאן נשמר מיד. כבו את 🟢 למי שאין לו וואטסאפ.</p>
+      </div>
+      <div id="tList"></div>
+      <details class="card pad">
+        <summary><b>📋 הדבקת רשימה</b> <span class="hint">(הרבה בבת אחת)</span></summary>
+        <p class="hint">שורה לכל איש צוות: שם ומספר, למשל <code>הרב ישראל ישראלי: 050-123-4567</code>. מי שכבר ברשימה (אותו מספר) מתעדכן, ומי שחדש נוסף בסוף.</p>
+        <textarea class="input" id="tPaste" rows="8" dir="rtl"></textarea>
+        <p class="err" id="tPasteErr"></p>
+        <div class="actions"><button class="btn primary" id="tPasteGo">הוספה לרשימה</button></div>
+      </details>
+    </section>
+
     <!-- settings -->
     <section data-pane="settings" class="hidden">
       <div class="card pad">
@@ -266,6 +287,6 @@
 </div></div>
 
 <div class="toast" id="toast"></div>
-<script type="module" src="admin.js?v=19"></script>
+<script type="module" src="admin.js?v=20"></script>
 </body>
 </html>

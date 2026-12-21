@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F3D2E">
+<meta name="robots" content="noindex, nofollow">
+<title>אנשי הצוות · מחזור ה׳</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%230F3D2E'/><path d='M22 14c3 0 5 6 5 9s-3 4-3 6c0 3 8 11 11 11 2 0 3-3 6-3s9 2 9 5c0 4-5 8-9 8C26 50 14 38 14 23c0-4 4-9 8-9z' fill='%23FFD27A'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Suez+One&family=Rubik:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#F4F6F2;--surface:#FFFFFF;--ink:#16231D;--muted:#5F6E66;--line:#E1E7E2;
+  --hero1:#0F3D2E;--hero2:#1C5A43;--hero-ink:#F6FBF8;--hero-muted:#B9D6C8;--accent:#FFD27A;
+  --call:#1F5BD6;--call-soft:#E3EBFC;--wa:#128C4A;--wa-soft:#DDF5E7;
+  --display:"Suez One","Rubik",Georgia,serif;--body:"Rubik",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --shadow:0 1px 2px rgba(22,35,29,.06),0 8px 24px -12px rgba(22,35,29,.25);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0C1411;--surface:#15201B;--ink:#EAF3EE;--muted:#9DB0A6;--line:#26352E;
+  --call:#8AB0FF;--call-soft:#1E2A44;--wa:#4ED68A;--wa-soft:#163325;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 26px -12px rgba(0,0,0,.7);color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0C1411;--surface:#15201B;--ink:#EAF3EE;--muted:#9DB0A6;--line:#26352E;
+  --call:#8AB0FF;--call-soft:#1E2A44;--wa:#4ED68A;--wa-soft:#163325;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 26px -12px rgba(0,0,0,.7);color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.5;min-height:100vh}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:720px;margin:0 auto;padding-inline:16px}
+.hero{background:linear-gradient(180deg,var(--hero1),var(--hero2));color:var(--hero-ink);padding:max(18px,env(safe-area-inset-top)) 0 64px;position:relative}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--hero-muted);font-size:.92rem}
+.back:hover{color:var(--hero-ink)}
+.tools{display:flex;align-items:center;gap:8px}
+.theme{background:transparent;border:1px solid rgba(255,255,255,.22);color:var(--hero-ink);border-radius:999px;width:38px;height:38px;display:grid;place-items:center;cursor:pointer}
+.tools .acc-chip{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.22);color:var(--hero-ink)}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(2.4rem,10vw,3.6rem);line-height:1;margin:26px 0 6px}
+h1 span{color:var(--accent)}
+.sub{margin:0;color:var(--hero-muted)}
+main{margin-top:-40px;padding-bottom:56px;position:relative}
+.search{display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:16px;padding:0 14px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.search input{flex:1;border:0;background:transparent;color:var(--ink);font:inherit;font-size:1.05rem;padding:14px 0;outline:none;min-width:0}
+.search svg{color:var(--muted);flex:none}
+.count{color:var(--muted);font-size:.88rem;margin:14px 4px 8px}
+.list{display:flex;flex-direction:column;gap:8px}
+.p{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:16px;padding:10px 12px 10px 10px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;font-weight:600;font-size:1.05rem;color:#fff;background:var(--c)}
+.who{flex:1;min-width:0}
+.who b{display:block;font-weight:600;font-size:1.04rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who b small{font-weight:400;color:var(--muted);font-size:.86rem}
+.who .num{color:var(--muted);font-size:.9rem;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.acts{display:flex;gap:8px;flex:none}
+.btn{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;transition:transform .12s,filter .12s}
+.btn:hover{filter:brightness(.96)}
+.btn:active{transform:scale(.94)}
+.btn:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+.btn.call{background:var(--call-soft);color:var(--call)}
+.btn.wa{background:var(--wa-soft);color:var(--wa)}
+.btn.none{visibility:hidden}
+.empty{text-align:center;color:var(--muted);padding:40px 10px}
+.empty .big{font-size:2.4rem}
+.note{color:var(--muted);font-size:.82rem;text-align:center;margin-top:22px}
+footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 16px 36px}
+@media (max-width:380px){.av{display:none}.btn{width:42px;height:42px}}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="top">
+      <a class="back" href="../">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        מחזור ה׳</a>
+      <div class="tools">
+        <div id="accSlot"></div>
+        <button class="theme" id="theme" aria-label="מצב כהה או בהיר" title="מצב כהה/בהיר">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        </button>
+      </div>
+    </div>
+    <h1>אנשי <span>הצוות</span></h1>
+    <p class="sub">צוות הישיבה, עם שיחה או וואטסאפ בלחיצה.</p>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <label class="search">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="חיפוש לפי שם או מספר…" autocomplete="off" aria-label="חיפוש">
+  </label>
+  <p class="count" id="count"></p>
+  <div class="list" id="list"><div class="empty"><div class="big">⏳</div><p>טוען…</p></div></div>
+  <p class="note">הרשימה פתוחה רק למשתמשים מאומתים. בבקשה לא להעביר אותה הלאה.</p>
+</main>
+<footer>מחזור ה׳ · הר עציון לצעירים</footer>
+
+<script>
+(function(){
+  const root=document.documentElement;
+  try{const t=localStorage.getItem("quotes-theme"); if(t) root.dataset.theme=t;}catch(e){}
+  document.getElementById("theme").onclick=()=>{
+    const dark=root.dataset.theme?root.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme=dark?"light":"dark";
+    try{localStorage.setItem("quotes-theme",root.dataset.theme);}catch(e){}
+  };
+})();
+</script>
+<script type="module">
+import { account, showPhone } from "../account/account.js?v=5";
+const acc = account("teachers");
+acc.mountChip(document.querySelector("#accSlot"));
+acc.gate();
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const ICON = {
+  call: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>',
+  wa: '<svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.15l-.3-.18-3 .78.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.25-.12-1.47-.72-1.7-.8s-.39-.12-.56.12-.64.8-.78.97-.29.19-.54.06a6.7 6.7 0 0 1-3.3-2.9c-.25-.43.25-.4.71-1.33a.45.45 0 0 0-.02-.42c-.06-.12-.56-1.35-.77-1.85s-.4-.42-.56-.43h-.48a.92.92 0 0 0-.67.31 2.8 2.8 0 0 0-.87 2.08 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.69 2.23.75 3.03.63a2.6 2.6 0 0 0 1.7-1.2 2.1 2.1 0 0 0 .15-1.2c-.06-.1-.23-.17-.48-.29z"/></svg>',
+};
+const COLORS = ["#1F5BD6","#128C4A","#D9480F","#7048E8","#0B7285","#C2255C","#5C940D","#E67700"];
+const intl = p => "972" + p.slice(1);   // 05XXXXXXXX → 9725XXXXXXXX
+const title = n => /^הרב\s/.test(n) ? ["הרב", n.replace(/^הרב\s+/, "")] : ["", n];
+const initial = n => (title(n)[1].trim()[0] || "?");
+const norm = s => String(s).replace(/[\s\-'"׳״]/g, "");
+
+let staff = [];
+function render() {
+  const q = norm($("#q").value);
+  const list = staff.filter(x => !q || norm(x.name).includes(q) || x.phone.includes(q.replace(/\D/g, "") || "\u0000"));
+  $("#count").textContent = staff.length ? (q ? `${list.length} מתוך ${staff.length}` : `${staff.length} אנשי צוות`) : "";
+  $("#list").innerHTML = list.length ? list.map((x, i) => {
+    const [t, rest] = title(x.name);
+    const c = COLORS[staff.indexOf(x) % COLORS.length];
+    return `<div class="p" style="--c:${c}">
+      <span class="av" aria-hidden="true">${esc(initial(x.name))}</span>
+      <div class="who"><b>${t ? `<small>${t}</small> ` : ""}${esc(rest)}</b><div class="num">${esc(showPhone(x.phone))}</div></div>
+      <div class="acts">
+        ${x.wa !== false ? `<a class="btn wa" href="https://wa.me/${intl(x.phone)}" target="_blank" rel="noopener" aria-label="וואטסאפ ל${esc(x.name)}" title="וואטסאפ">${ICON.wa}</a>` : `<span class="btn none" aria-hidden="true"></span>`}
+        <a class="btn call" href="tel:+${intl(x.phone)}" aria-label="להתקשר ל${esc(x.name)}" title="שיחה">${ICON.call}</a>
+      </div></div>`;
+  }).join("") : `<div class="empty"><div class="big">${staff.length ? "🔍" : "📇"}</div><p>${staff.length ? "לא נמצא" : "הרשימה עוד ריקה"}</p></div>`;
+}
+$("#q").oninput = render;
+
+let started = false;
+acc.on(async s => {
+  if (s.loading || !s.allowed || started) return;
+  started = true;
+  try {
+    const { db, F } = await acc.fb();
+    F.onSnapshot(F.doc(db, "content", "teachers"), d => { staff = (d.data()?.staff || []).filter(x => x && x.name && /^05\d{8}$/.test(x.phone)); render(); },
+      e => { started = false; $("#list").innerHTML = `<div class="empty"><div class="big">⚠️</div><p>לא הצלחנו לטעון את הרשימה (${esc(e.code || e.message)})</p></div>`; });
+  } catch (e) { started = false; console.warn(e); }
+});
+</script>
+</body>
+</html>

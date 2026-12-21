@@ -106,8 +106,9 @@ service cloud.firestore {
     }
 
     // תוכן של אתר (למשל הציטוטים): רק מי שרשאי לצפות באתר.
+    // אנשי הצוות (content/teachers, מספרי טלפון): תמיד רק משתמשים מאומתים, בלי קשר להגדרה בלשונית "אתרים".
     match /content/{site} {
-      allow read: if canView(site);
+      allow read: if (site == 'teachers' && (isAdmin() || verified())) || (site != 'teachers' && canView(site));
       allow write: if isAdmin();
     }
 

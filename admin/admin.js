@@ -41,10 +41,11 @@ const SITES = [
   { id: 'quotes', name: 'ציטוטי השכבה', icon: '💬', url: '../quotes/' },
   { id: 'luz', name: 'מערכת שעות', icon: '🗓️', url: '../luz/', note: 'המערכת עצמה גלויה תמיד. הנעילה חלה על ההתראות וההודעות האישיות, ועל הדף.' },
   { id: 'milim', name: 'מחזור המלכים במילים', icon: '✍️', url: '../milim/', note: 'הנתונים כתובים בתוך הדף עצמו, ולכן הנעילה רק מסתירה אותו (מי שמבין בקוד יכול לראות).' },
+  { id: 'teachers', name: 'אנשי הצוות', icon: '📇', url: '../teachers/', fixed: 'verified', note: 'תמיד רק למאומתים (קבוע בקוד ובכללי השרת), כי יש בו מספרי טלפון.' },
 ];
 // three kinds of visitors: guest, user (signed up), verified user (verified by the admin)
 const LEVELS = [['guest', 'כולם (גם אורחים)'], ['registered', 'משתמשים'], ['verified', 'מאומתים בלבד']];
-const accessOf = id => S.site?.pages?.[id]?.access || 'guest';
+const accessOf = id => SITES.find(x => x.id === id)?.fixed || S.site?.pages?.[id]?.access || 'guest';
 const siteName = id => SITES.find(x => x.id === id)?.name || id;
 const waitsForVerify = u => !u.blocked && !u.verified && !!u.verifyRequest;
 
@@ -98,7 +99,8 @@ async function enter(user) {
     { const T = gameToday(); S.scores = [{ id: 'demo1', name: 'איתי כ.', total: 5830, day: T, dayPts: 1240, used: 8, earned: 2, gift: 3, correct: 31, answered: 40, best: 7, days: 3 }, { id: 'demo2', name: 'נועם א.', total: 2210, day: T - 1, dayPts: 900, used: 10, earned: 0, correct: 14, answered: 20, best: 4, days: 1 }]; }
     S.game = { daily: 10 };
     S.anotif = { verify: true }; renderANotif();
-    renderQuotes(); renderBoard(); renderGameCfg();
+    S.staff = { staff: [{ id: 't1', name: 'הרב ישראל ישראלי', phone: '0501234567', wa: true }, { id: 't2', name: 'משה כהן', phone: '0527654321', wa: false }] };
+    renderQuotes(); renderBoard(); renderGameCfg(); renderStaff();
     renderUsers();
   } else {
     const { db, F } = S.fb;
@@ -116,6 +118,7 @@ async function enter(user) {
     F.onSnapshot(F.doc(db, 'private', 'admin'), s => { S.anotif = s.data() || {}; renderANotif(); }, () => {});
     F.onSnapshot(F.doc(db, 'config', 'game'), s => { S.game = s.data() || {}; renderGameCfg(); renderBoard(); }, () => {});
     F.onSnapshot(F.doc(db, 'content', 'quotes'), s => { S.quotes = s.exists() ? s.data() : { quotes: [], people: {} }; renderQuotes(); }, () => {});
+    F.onSnapshot(F.doc(db, 'content', 'teachers'), s => { S.staff = s.exists() ? s.data() : { staff: [] }; renderStaff(); renderSites(); }, () => {});
     F.onSnapshot(F.query(F.collection(db, 'messages'), F.orderBy('createdAt', 'desc'), F.limit(100)), s => { S.messages = s.docs.map(d => ({ id: d.id, ...d.data() })); renderMessages(); });
     F.onSnapshot(F.doc(db, 'sent', 'status'), s => { S.status = s.exists() ? s.data() : null; renderStatus(); }, () => renderStatus());
     setInterval(renderStatus, 30000);
@@ -733,8 +736,9 @@ function renderSites() {
     const verified = S.users.filter(u => u.verified && !u.blocked).length, waiting = S.users.filter(waitsForVerify).length;
     return `<div class="card pad site" data-site="${x.id}">
       <h3><span>${x.icon}</span>${esc(x.name)}<span class="grow"></span><a class="btn small" href="${x.url}" target="_blank">פתיחה ↗</a></h3>
-      <div class="seg lvl">${LEVELS.map(([v, l]) => `<button type="button" data-v="${v}" class="${a === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="seg lvl">${LEVELS.map(([v, l]) => `<button type="button" data-v="${v}" class="${a === v ? 'on' : ''}"${x.fixed ? ' disabled' : ''}>${l}</button>`).join('')}</div>
       <div class="meta">${a === 'verified' ? `<span class="tag ok">${verified} מאומתים נכנסים</span>${waiting ? `<span class="tag wait">${waiting} מחכים לאימות</span>` : ''}` : `<span class="tag">${a === 'guest' ? 'פתוח לכולם, גם לאורחים' : 'כל מי שנרשם נכנס'}</span>`}
+        ${x.id === 'teachers' ? `<span class="tag">📇 ${(S.staff?.staff || []).length} ברשימה</span><button class="btn small" data-gostaff>עריכת הרשימה</button>` : ''}
         ${x.id === 'quotes' ? `<span class="tag">🏆 ${S.scores.length} בטבלת השיאים</span><button class="btn small" data-goquotes>ניהול ציטוטים וטבלה</button>` : ''}</div>
       ${x.note ? `<p class="hint" style="margin:0">${x.note}</p>` : ''}
     </div>`;
@@ -746,14 +750,92 @@ $('#siteList').addEventListener('click', async e => {
   const lv = e.target.closest('.lvl button');
   if (lv) {
     const v = lv.dataset.v;
-    if (v === accessOf(id)) return;
+    if (v === accessOf(id) || SITES.find(x => x.id === id)?.fixed) return;
     if (v === 'verified' && !confirm(`מעכשיו רק משתמשים מאומתים ייכנסו ל${siteName(id)}. משתמש לא מאומת יוכל לבקש אימות, והבקשה תופיע בלשונית המשתמשים. להמשיך?`)) return;
     if (S.demo) { ((S.site.pages ||= {})[id] ||= {}).access = v; renderSites(); return; }
     try { const { db, F } = S.fb; await F.setDoc(F.doc(db, 'config', 'site'), { pages: { [id]: { access: v } } }, { merge: true }); toast('נשמר ✓'); }
     catch (x) { toast('שגיאה: ' + (x.code || x.message)); }
   }
   if (e.target.closest('[data-goquotes]')) document.querySelector('[data-tab="quotes"]').click();
+  if (e.target.closest('[data-gostaff]')) document.querySelector('[data-tab="staff"]').click();
 });
+
+// ================= staff list (content/teachers): phone numbers, so it lives only on the server =================
+S.staff = null;
+const tId = () => 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+async function saveStaff(list, msg = 'נשמר ✓') {
+  const next = { staff: list, updated: israelNow().date };
+  if (S.demo) { S.staff = next; renderStaff(); renderSites(); toast('מצב תצוגה: לא נשמר'); return true; }
+  try { const { db, F } = S.fb; await F.setDoc(F.doc(db, 'content', 'teachers'), next); toast(msg); return true; }
+  catch (e) { toast('שגיאה: ' + (e.code || e.message)); return false; }
+}
+function renderStaff() {
+  const list = S.staff?.staff; if (!list) return;
+  $('#tCount').textContent = `(${list.length})`;
+  $('#tList').innerHTML = list.length ? list.map((x, i) => `<div class="card pad tcard" data-t="${esc(x.id)}">
+      <div class="grow"><div class="tn">${esc(x.name)}</div><div class="tp">${esc(showPhone(x.phone))}</div></div>
+      <button class="wa ${x.wa !== false ? 'on' : ''}" data-top="wa" title="יש לו וואטסאפ?">${x.wa !== false ? '🟢 וואטסאפ' : '⚪ בלי וואטסאפ'}</button>
+      <div class="ops">
+        <button class="btn icon" data-top="up" aria-label="למעלה" ${i ? '' : 'disabled'}>▲</button>
+        <button class="btn icon" data-top="edit" aria-label="עריכה">${ICON.edit}</button>
+        <button class="btn icon" data-top="del" aria-label="מחיקה">${ICON.trash}</button></div></div>`).join('')
+    : '<div class="empty"><div class="big">📇</div><p>הרשימה ריקה. אפשר להדביק רשימה למטה.</p></div>';
+}
+$('#tAdd').onclick = () => editStaff(null);
+$('#tList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-top]'); if (!b) return;
+  const list = [...S.staff.staff], i = list.findIndex(x => x.id === b.closest('[data-t]').dataset.t), x = list[i];
+  const op = b.dataset.top;
+  if (op === 'edit') return editStaff(x);
+  if (op === 'wa') { list[i] = { ...x, wa: x.wa === false }; return saveStaff(list); }
+  if (op === 'up' && i > 0) { [list[i - 1], list[i]] = [list[i], list[i - 1]]; return saveStaff(list); }
+  if (op === 'del' && confirm(`למחוק את ${x.name} מהרשימה?`)) { list.splice(i, 1); return saveStaff(list, 'נמחק'); }
+});
+function editStaff(x) {
+  const body = $('#userSheetBody');
+  body.innerHTML = `<h2>${x ? 'עריכת איש צוות' : 'איש צוות חדש'}</h2>
+    <div class="field"><label>שם</label><input class="input" id="teName" maxlength="60" value="${esc(x?.name || '')}" placeholder="למשל: הרב ישראל ישראלי"></div>
+    <div class="field"><label>טלפון נייד</label><input class="input" id="tePhone" inputmode="tel" dir="ltr" value="${esc(x ? showPhone(x.phone) : '')}" placeholder="050-123-4567"></div>
+    <label class="row" style="align-items:center;gap:8px"><input type="checkbox" id="teWa" ${x?.wa === false ? '' : 'checked'}> יש לו וואטסאפ (מציג כפתור וואטסאפ)</label>
+    <p class="err" id="teErr"></p>
+    <div class="actions"><button class="btn" data-close>ביטול</button><button class="btn primary" id="teSave">שמירה</button></div>`;
+  body.querySelector('#teSave').onclick = async () => {
+    const name = body.querySelector('#teName').value.trim(), phone = normPhone(body.querySelector('#tePhone').value);
+    const err = body.querySelector('#teErr');
+    if (!name) { err.textContent = 'צריך שם'; return; }
+    if (!phone) { err.textContent = 'מספר נייד ישראלי, למשל 050-123-4567'; return; }
+    const list = S.staff.staff || [];
+    if (list.some(y => y.phone === phone && y.id !== x?.id)) { err.textContent = 'המספר הזה כבר ברשימה'; return; }
+    const t = { id: x?.id || tId(), name, phone, wa: body.querySelector('#teWa').checked };
+    if (await saveStaff(x ? list.map(y => y.id === x.id ? t : y) : [...list, t], x ? 'עודכן ✓' : 'נוסף ✓')) closeSheet('#userSheet');
+  };
+  openSheet('#userSheet');
+  setTimeout(() => body.querySelector('#teName').focus(), 200);
+}
+// "name: 050-123-4567" per line (also "050… name", with or without a colon)
+function parseStaff(text) {
+  const out = [], bad = [];
+  for (const raw of text.split('\n')) {
+    const line = raw.trim(); if (!line) continue;
+    const m = line.match(/(\+?972[\s-]*|0)5[\d\s-]{8,12}/);
+    const phone = m && normPhone(m[0]);
+    const name = m ? (line.slice(0, m.index) + ' ' + line.slice(m.index + m[0].length)).replace(/\s+/g, ' ').replace(/^[\s:：\-–|,]+|[\s:：\-–|,]+$/g, '') : '';
+    if (phone && name) out.push({ name, phone }); else bad.push(line);
+  }
+  return { out, bad };
+}
+$('#tPasteGo').onclick = async () => {
+  const { out, bad } = parseStaff($('#tPaste').value);
+  $('#tPasteErr').textContent = bad.length ? `לא הבנתי ${bad.length} שורות: ${bad.slice(0, 3).join(' · ')}` : '';
+  if (!out.length) return;
+  const list = [...(S.staff?.staff || [])];
+  let added = 0, updated = 0;
+  for (const p of out) {
+    const i = list.findIndex(y => y.phone === p.phone);
+    if (i >= 0) { list[i] = { ...list[i], name: p.name }; updated++; } else { list.push({ id: tId(), name: p.name, phone: p.phone, wa: true }); added++; }
+  }
+  if (await saveStaff(list, `נוספו ${added}, עודכנו ${updated} ✓`) && !bad.length) $('#tPaste').value = '';
+};
 
 // ================= quotes (content/quotes) + game leaderboard (scores) =================
 S.quotes = null;
