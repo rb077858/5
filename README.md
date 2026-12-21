@@ -21,7 +21,7 @@
 | קובץ / תיקייה | מה זה |
 |---|---|
 | [`account/`](account/) | **חשבון אחד לכל האתרים**: הרשמה בשם + טלפון, כניסה מעוד מכשיר, ניהול מכשירים ונעילת דף |
-| [`firestore.rules`](firestore.rules) | כללי האבטחה בשרת (פרויקט Firebase ‏`luz-class`). מדביקים אותם ב‑Firebase אחרי כל שינוי |
+| [`firestore.rules`](firestore.rules) | כללי האבטחה בשרת (פרויקט Firebase ‏`reembir-5`; עד 21.12.2026 האתר עבד מול `luz-class`). מדביקים אותם ב‑Firebase אחרי כל שינוי, או מריצים Actions ← "firebase move" ← rules. שרת ההתראות משתמש בסוד `FIREBASE_SERVICE_ACCOUNT_5` |
 | [`.github/workflows/luz-notify.yml`](.github/workflows/luz-notify.yml) | שרת ההתראות של מערכת השעות, רץ ב‑GitHub Actions (`luz/sender/`) |
 | `luz/admin/` | דף הפניה: הניהול הישן של מערכת השעות עבר ל‑`admin/` |
 

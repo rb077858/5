@@ -4,12 +4,12 @@
 // 1) הדביקו כאן את האובייקט firebaseConfig מתוך Firebase Console → Project settings → Your apps.
 // 2) הדביקו את ה-Key pair מתוך Project settings → Cloud Messaging → Web Push certificates.
 self.LUZ_FIREBASE_CONFIG = {
-  apiKey: "AIzaSyBb6kmJMYClEq1FlBZSKtvrYHaG5GlKV4o",
-  authDomain: "luz-class.firebaseapp.com",
-  projectId: "luz-class",
-  storageBucket: "luz-class.firebasestorage.app",
-  messagingSenderId: "1035710781423",
-  appId: "1:1035710781423:web:c50b9f5a7a6e62fd91881a"
+  apiKey: "AIzaSyCaqiOMadsIdkNQ4tLuYrqaOquB7kLuE1E",
+  authDomain: "reembir-5.firebaseapp.com",
+  projectId: "reembir-5",
+  storageBucket: "reembir-5.firebasestorage.app",
+  messagingSenderId: "179608649554",
+  appId: "1:179608649554:web:e4a337033b005c4d6d448b"
 };
 /* לדוגמה:
 self.LUZ_FIREBASE_CONFIG = {
@@ -21,4 +21,5 @@ self.LUZ_FIREBASE_CONFIG = {
   appId: "1:1234567890:web:abcdef"
 };
 */
-self.LUZ_VAPID_KEY = "BLTifO14HPfVbo7UMx8V_4Chh4NMMqQUIhst_9NHwROE-hNcOqVhrl9oSX6wRMruZD4MQhpQv4QM93m12pKRens";
+// empty = Firebase's default Web Push key (fine for this site). A key from Cloud Messaging → Web Push certificates also works.
+self.LUZ_VAPID_KEY = "";
