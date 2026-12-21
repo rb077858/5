@@ -1072,7 +1072,7 @@ async function adminToken(perm) {
   if (!(await m.isSupported())) throw new Error('הדפדפן הזה לא תומך בהתראות');
   const reg = await navigator.serviceWorker.register('sw.js?v=1', { scope: './' });
   await navigator.serviceWorker.ready;
-  return m.getToken(m.getMessaging(S.fb.app), { vapidKey: self.LUZ_VAPID_KEY, serviceWorkerRegistration: reg });
+  return m.getToken(m.getMessaging(S.fb.app), { ...(self.LUZ_VAPID_KEY ? { vapidKey: self.LUZ_VAPID_KEY } : {}), serviceWorkerRegistration: reg });
 }
 $('#aNotifOn').onclick = async () => {
   if (S.demo) return toast('מצב תצוגה: לא נשמר');

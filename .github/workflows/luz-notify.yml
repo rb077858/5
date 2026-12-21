@@ -20,9 +20,9 @@ jobs:
       - name: Check configuration
         id: cfg
         env:
-          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_5 }}
         run: |
-          if [ -z "$SA" ]; then echo "FIREBASE_SERVICE_ACCOUNT secret is missing, skipping."; echo "ok=false" >> "$GITHUB_OUTPUT"; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+          if [ -z "$SA" ]; then echo "FIREBASE_SERVICE_ACCOUNT_5 secret is missing, skipping."; echo "ok=false" >> "$GITHUB_OUTPUT"; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
 
       - name: Keep the schedule enabled
         if: steps.cfg.outputs.ok == 'true'
@@ -49,7 +49,7 @@ jobs:
       - name: Send notifications (and hand over to the next run)
         if: steps.cfg.outputs.ok == 'true'
         env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_5 }}
           SITE_URL: https://reembir.com/5/luz/
           RUN_MINUTES: '125'
           GH_TOKEN: ${{ github.token }}

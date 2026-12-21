@@ -101,6 +101,6 @@
 | `mtalk.google.com` (גם `mtalk4.google.com`, `alt1-mtalk.google.com` עד `alt8-mtalk.google.com`) | החיבור הקבוע של כרום שדרכו ההתראות מגיעות |
 | `android.clients.google.com` | רישום כרום לשירות ההתראות |
 | `firestore.googleapis.com`, `identitytoolkit.googleapis.com`, `securetoken.googleapis.com` | המערכת, ההרשמה וההתחברות |
-| `www.gstatic.com`, `apis.google.com`, `luz-class.firebaseapp.com`, `accounts.google.com` | ספריות Firebase וכניסת המנהל עם Google |
+| `www.gstatic.com`, `apis.google.com`, `reembir-5.firebaseapp.com`, `accounts.google.com` | ספריות Firebase וכניסת המנהל עם Google |
 
 אם הסינון מאפשר תווים כלליים, הכי פשוט: `*.googleapis.com`, `*.gstatic.com`, `*mtalk.google.com`, `android.clients.google.com`, `*.firebaseapp.com`.

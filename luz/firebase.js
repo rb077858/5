@@ -32,7 +32,7 @@ export async function pushToken(perm = askPermission()) {
   const reg = await registerWorker();
   await navigator.serviceWorker.ready;
   try {
-    return await m.getToken(m.getMessaging(app), { vapidKey, serviceWorkerRegistration: reg });
+    return await m.getToken(m.getMessaging(app), { ...(vapidKey ? { vapidKey } : {}), serviceWorkerRegistration: reg });
   } catch (e) {
     // "Failed to fetch" means a request to Google never got an answer: find out which server is unreachable.
     if (e instanceof TypeError || /failed to fetch|network/i.test(e.message)) {
