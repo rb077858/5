@@ -6,7 +6,7 @@
 // Verification is one status per user (users/{acct}.verified); a user asks for it (verifyRequest) and the admin decides.
 //
 // Usage in a page:
-//   import { account } from '../account/account.js?v=6';
+//   import { account } from '../account/account.js?v=7';
 //   const acc = account('quotes');            // the site id
 //   acc.mountChip(document.querySelector('#accountSlot'));
 //   acc.on(s => { if (s.allowed) show(); });  // s: { loading, user, acct, uid, access, allowed, pending, blocked }
@@ -21,6 +21,18 @@ const SITE_NAMES = { luz: 'מערכת השעות', quotes: 'ציטוטי השכ�
 export const FIXED_ACCESS = { teachers: 'verified' };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// ?code=XXXX in the link: taken out of the address bar at once (nothing on the page mentions it),
+// then traded on the server for a pass on this device (passes/{uid}). The browser keeps only its sign-in, not the code.
+let pendingCode = null;
+try {
+  const u = new URL(location.href), c = u.searchParams.get('code');
+  if (c != null) {
+    u.searchParams.delete('code');
+    history.replaceState(history.state, '', u.pathname + (u.searchParams.size ? '?' + u.searchParams : '') + u.hash);
+    if (/^[A-Za-z0-9_-]{4,32}$/.test(c.trim())) pendingCode = c.trim();
+  }
+} catch {}
+
 let single = null;
 export function account(site) {
   if (single) return single;
@@ -33,6 +45,7 @@ export function account(site) {
     openLogin, openRegister, openAccount,
     mountChip, gate,
     fb: () => firebase(),
+    passCovers: s => !!st.pass && (st.pass.sites.includes('*') || st.pass.sites.includes(s)),
     requestAccess,
     addDeviceFields,   // pages may add their own per-device data (luz: push token)
   };
@@ -53,16 +66,17 @@ export function account(site) {
   const toast = t => { let el = document.querySelector('.acc-toast'); if (!el) { el = document.createElement('div'); el.className = 'acc-toast'; document.body.append(el); } el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 3200); };
   api.toast = toast;
 
-  let authLoading = true;
+  let authLoading = true, passLoading = !!pendingCode;
   function emit() {
     // not decided until both the sign-in and the site settings (who may enter) have arrived
-    st.loading = authLoading || !st.site_cfg;
+    st.loading = authLoading || passLoading || !st.site_cfg;
     const u = st.user;
     st.blocked = !!u?.blocked;
     st.access = FIXED_ACCESS[site] || st.site_cfg?.pages?.[site]?.access || 'guest';
     st.verified = !!u?.verified;
-    st.allowed = st.access === 'guest' || (!!u && !st.blocked && (st.access === 'registered' || st.verified));
-    st.pending = !!u && !st.blocked && st.access === 'verified' && !st.verified;
+    const pass = !st.blocked && api.passCovers(site);
+    st.allowed = st.access === 'guest' || pass || (!!u && !st.blocked && (st.access === 'registered' || st.verified));
+    st.pending = !!u && !st.blocked && st.access === 'verified' && !st.verified && !pass;
     st.requested = !!u?.verifyRequest;
     subs.forEach(f => { try { f(st); } catch (e) { console.error(e); } });
     renderChips();
@@ -76,12 +90,18 @@ export function account(site) {
     let unsubs = [], inner = [];
     const stopInner = () => { inner.forEach(f => f()); inner = []; };
     const signedOut = () => { stopInner(); st.acct = null; st.user = null; authLoading = false; emit(); };
-    A.onAuthStateChanged(auth, user => {
+    let firstAuth = true;
+    A.onAuthStateChanged(auth, async user => {
       unsubs.forEach(f => f()); unsubs = [];
       // a Google sign-in left over from an old admin page is not a student
       if (user && !user.isAnonymous) { A.signOut(auth); return; }
+      // a link with a code needs a device identity, so a visitor who never signed in gets one now
+      if (!user && firstAuth && pendingCode) { firstAuth = false; A.signInAnonymously(auth).catch(() => { passLoading = false; emit(); }); return; }
+      firstAuth = false;
       st.uid = user?.uid || null;
-      if (!user) { signedOut(); return; }
+      if (!user) { st.pass = null; passLoading = false; signedOut(); return; }
+      unsubs.push(watchPass(user.uid));
+      if (pendingCode) { const c = pendingCode; pendingCode = null; redeem(user.uid, c).finally(() => { passLoading = false; emit(); }); }
       unsubs.push(stopInner);
       unsubs.push(F.onSnapshot(F.doc(db, 'devices', user.uid), { includeMetadataChanges: true }, dev => {
         if (dev.metadata.hasPendingWrites) return;   // the server must have it before the account can be read
@@ -93,7 +113,7 @@ export function account(site) {
         listen(acct);
       }, () => signedOut()));
       function listen(acct) {
-        let touched = false, preTried = false;
+        let touched = false;
         inner.push(F.onSnapshot(F.doc(db, 'users', acct), snap => {
           st.user = snap.exists() ? { id: acct, ...snap.data() } : null;
           authLoading = false;
@@ -104,11 +124,7 @@ export function account(site) {
             if (!st.user.devices?.[user.uid]) upd[`devices.${user.uid}`] = { name: deviceName(), token: null, at: F.serverTimestamp() };
             F.updateDoc(snap.ref, upd).catch(() => {});
           }
-          // the admin may have put this phone on the pre-verified list: then the server lets the user mark themself verified
-          if (st.user && !st.user.verified && !st.user.blocked && st.user.phone && !preTried) {
-            preTried = true;
-            F.updateDoc(snap.ref, { verified: true, verifyRequest: F.deleteField() }).then(() => toast('החשבון אומת ✓'), () => {});
-          }
+          selfVerify();
           if (snap.exists() && bg.classList.contains('open') && body.querySelector('[data-view=account]')) renderAccount();
         }, () => {
           st.user = null; authLoading = false; emit();
@@ -116,9 +132,67 @@ export function account(site) {
         }));
       }
     });
+    // ---- pass (code from a link) ----
+    function watchPass(uid) {
+      let stopCode = () => {};
+      const stop = F.onSnapshot(F.doc(db, 'passes', uid), p => {
+        stopCode();
+        if (!p.exists()) { st.pass = null; emit(); return; }
+        const pd = p.data();
+        stopCode = F.onSnapshot(F.doc(db, 'codes', pd.code), c => {
+          const d = c.data(), at = pd.at?.toMillis?.() || 0, reset = d?.resetAt?.toMillis?.() || 0;
+          st.pass = d && d.active && at > reset ? { sites: d.sites || [], verify: !!d.verify } : null;
+          emit(); selfVerify();
+        }, () => { st.pass = null; emit(); });
+      }, () => { st.pass = null; emit(); });
+      return () => { stop(); stopCode(); };
+    }
+    async function redeem(uid, code) {
+      try {
+        const cur = await F.getDoc(F.doc(db, 'passes', uid));
+        if (cur.exists() && cur.data().code === code) {
+          // the same code again: keep the pass if it still works
+          const c = await F.getDoc(F.doc(db, 'codes', code)).catch(() => null);
+          const d = c?.data(); if (d?.active && (cur.data().at?.toMillis?.() || 0) > (d.resetAt?.toMillis?.() || 0)) return;
+        }
+        const tries = await F.getDoc(F.doc(db, 'tries', uid));
+        await F.setDoc(F.doc(db, 'tries', uid), { n: (tries.data()?.n || 0) + 1, code });
+        const b = F.writeBatch(db);
+        b.set(F.doc(db, 'passes', uid), { code, at: F.serverTimestamp() });
+        b.update(F.doc(db, 'codes', code), { uses: F.increment(1) });
+        await b.commit();
+      } catch {}   // a wrong or used-up code does nothing, and says nothing
+    }
+    // verified by the server when: the phone is on the admin's pre-verified list, or this device's code verifies
+    let verifyTried = '';
+    function selfVerify() {
+      const u = st.user; if (!u || u.verified || u.blocked || !u.phone) return;
+      const why = st.pass?.verify ? 'pass' : 'phone';
+      if (verifyTried.includes(why)) return;
+      verifyTried += why;
+      F.updateDoc(F.doc(db, 'users', st.acct), { verified: true, verifyRequest: F.deleteField() }).then(() => toast('החשבון אומת ✓'), () => {});
+    }
+
     // never spin forever
-    setTimeout(() => { if (st.loading) { authLoading = false; st.site_cfg ||= {}; emit(); } }, 10000);
-  })().catch(e => { console.error(e); authLoading = false; st.site_cfg ||= {}; emit(); });
+    setTimeout(() => { if (st.loading) { authLoading = passLoading = false; st.site_cfg ||= {}; emit(); } }, 10000);
+  })().catch(e => { console.error(e); authLoading = passLoading = false; st.site_cfg ||= {}; emit(); });
+
+  // ---------- Google protection ----------
+  // Google signs in on a separate Firebase app (so the device stays the same anonymous user), writes a short-lived
+  // proof for this device (gproof/{uid}), and signs out again.
+  const googleApp = () => firebase('google');
+  async function googleProof() {
+    const { auth } = await firebase();
+    const g = await googleApp();
+    const prov = new g.A.GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
+    const cred = await g.A.signInWithPopup(g.auth, prov);
+    try {
+      await g.F.setDoc(g.F.doc(g.db, 'gproof', auth.currentUser.uid), { g: cred.user.uid, email: cred.user.email, at: g.F.serverTimestamp() });
+      return { uid: cred.user.uid, email: cred.user.email };
+    } finally { g.A.signOut(g.auth).catch(() => {}); }
+  }
+  const googleErr = x => x?.code === 'auth/popup-closed-by-user' || x?.code === 'auth/cancelled-popup-request' ? 'הכניסה עם Google בוטלה'
+    : x?.code === 'auth/popup-blocked' ? 'הדפדפן חסם את חלון Google. אפשרו חלונות קופצים ונסו שוב.' : 'שגיאה: ' + (x?.code || x?.message);
 
   // fields a page wants written on every visit (e.g. nothing by default)
   const extras = [];
@@ -202,6 +276,10 @@ export function account(site) {
       const ph = normPhone(f.ph.value);
       if (!ph) { err.textContent = 'מספר טלפון נייד ישראלי, למשל 050-1234567'; return; }
       const btn = f.querySelector('[type=submit]'); btn.disabled = true; err.textContent = '';
+      // a protected account: Google first, straight from the click (a popup opened later may be blocked)
+      if (f.dataset.google) {
+        try { await googleProof(); } catch (x) { err.textContent = googleErr(x); btn.disabled = false; return; }
+      }
       try {
         const { auth, db, A, F } = await firebase();
         if (!auth.currentUser) await A.signInAnonymously(auth);
@@ -210,6 +288,14 @@ export function account(site) {
         const toReg = msg => { err.innerHTML = `${msg} <button type="button" class="acc-link" id="accToReg">להרשמה</button>`; body.querySelector('#accToReg').onclick = () => openRegister(opts); };
         if (!p.exists()) { toReg('המספר הזה לא רשום.'); return; }
         const acct = p.data().account;
+        if (p.data().g && st.acct !== acct && !f.dataset.google) {
+          f.dataset.google = '1';
+          err.innerHTML = '';
+          btn.textContent = 'כניסה עם Google';
+          body.querySelector('.acc-hint').textContent = 'החשבון הזה מוגן עם Google: כדי להיכנס ממכשיר חדש צריך גם להיכנס עם חשבון ה-Google שלו.';
+          googleApp();   // load it now, so the popup opens right on the next click
+          return;
+        }
         if (st.acct && st.acct !== acct) await F.deleteDoc(F.doc(db, 'devices', uid)).catch(() => {});
         const name = deviceName();
         if (st.acct !== acct) await F.setDoc(F.doc(db, 'devices', uid), { account: acct, phone: ph, name, at: F.serverTimestamp() });
@@ -224,7 +310,7 @@ export function account(site) {
         opts.done?.();
       } catch (x) {
         console.error(x);
-        err.textContent = x.code === 'permission-denied' ? 'אין הרשאה (ייתכן שהחשבון נחסם)' : 'משהו השתבש: ' + (x.code || x.message);
+        err.textContent = x.code === 'permission-denied' ? (f.dataset.google ? 'זה לא חשבון ה-Google שמגן על החשבון הזה (או שהחשבון נחסם)' : 'אין הרשאה (ייתכן שהחשבון נחסם)') : 'משהו השתבש: ' + (x.code || x.message);
       } finally { btn.disabled = false; }
     };
   }
@@ -240,6 +326,9 @@ export function account(site) {
     const html = `<div data-view="account">
       <div class="acc-me"><div class="acc-avatar">${esc((u.firstName || '?')[0])}</div><div><h2>${esc(u.firstName)} ${esc(u.lastName)}</h2><div class="acc-hint" dir="ltr" style="text-align:right">${esc(showPhone(u.phone))}</div></div></div>
       <div class="acc-item" style="margin-top:14px"><span class="grow"><b>${u.verified ? 'משתמש מאומת' : 'משתמש'}</b><small>${u.verified ? 'נכנס לכל האתרים, גם לאלה שפתוחים רק למאומתים' : 'חלק מהאתרים פתוחים רק למשתמשים מאומתים'}</small></span>${u.verified ? '<span class="acc-tag ok">מאומת ✓</span>' : u.verifyRequest ? '<span class="acc-tag wait">ממתין לאימות</span>' : '<button class="acc-btn small" data-req>בקשת אימות</button>'}</div>
+      <h3>הגנה עם Google</h3>
+      <div class="acc-item"><span class="grow">${u.google ? `<b>🔐 מוגן</b><small>מכשיר חדש ייכנס רק עם המספר <b>וגם</b> עם <span dir="ltr">${esc(u.google.email)}</span></small>` : '<b>לא מוגן</b><small>כרגע מי שיודע את המספר יכול להיכנס לחשבון. עם ההגנה, כניסה ממכשיר חדש תדרוש גם את חשבון ה-Google שלך.</small>'}</span>
+        ${u.google ? '<button class="acc-btn small" data-gp="off">ביטול</button>' : '<button class="acc-btn small primary" data-gp="on">הגנה עם Google</button>'}</div>
       <h3>המכשירים שלי</h3>
       <p class="acc-hint">להוספת מכשיר: נכנסים לאתר בו ← "כניסה" ← מקלידים <span dir="ltr">${esc(showPhone(u.phone))}</span>.</p>
       <div class="acc-list">${devs.map(([id, d]) => `<div class="acc-item"><div class="grow"><b>${esc(d.name || 'מכשיר')}</b>${id === st.uid ? ' <span class="acc-hint">· המכשיר הזה</span>' : ''}<small>${d.token ? '🔔 מקבל התראות · ' : ''}${d.at?.toDate ? 'נוסף ' + fmt.format(d.at.toDate()) : ''}</small></div>
@@ -257,6 +346,27 @@ export function account(site) {
     if (open) show(html); else body.innerHTML = html;
     const f = body.querySelector('form'), err = body.querySelector('.acc-err');
     body.querySelectorAll('[data-req]').forEach(b => b.onclick = () => requestAccess());
+    if (!u.google) googleApp();
+    body.querySelectorAll('[data-gp]').forEach(b => b.onclick = async () => {
+      const on = b.dataset.gp === 'on';
+      if (!on && !confirm('לבטל את ההגנה? אחרי זה מספיק מספר הטלפון כדי להיכנס לחשבון.')) return;
+      b.disabled = true;
+      try {
+        const { db, F } = await firebase();
+        if (on) {
+          const g = await googleProof();
+          const batch = F.writeBatch(db);
+          batch.update(F.doc(db, 'users', st.acct), { google: { uid: g.uid, email: g.email } });
+          batch.update(F.doc(db, 'phones', st.user.phone), { g: true });
+          await batch.commit(); toast('החשבון מוגן עם Google ✓');
+        } else {
+          const batch = F.writeBatch(db);
+          batch.update(F.doc(db, 'users', st.acct), { google: F.deleteField() });
+          batch.update(F.doc(db, 'phones', st.user.phone), { g: F.deleteField() });
+          await batch.commit(); toast('ההגנה בוטלה');
+        }
+      } catch (x) { toast(googleErr(x)); } finally { b.disabled = false; }
+    });
     body.querySelectorAll('[data-dev]').forEach(b => b.onclick = async () => {
       const self = b.dataset.dev === st.uid;
       if (!confirm(self ? 'להתנתק במכשיר הזה?' : 'להסיר את המכשיר מהחשבון? הוא ייצא מהחשבון ויפסיק לקבל התראות.')) return;
@@ -281,7 +391,7 @@ export function account(site) {
         if (phone !== cur.phone && await taken('phones', phone)) { err.textContent = 'המספר הזה רשום למשתמש אחר'; return; }
         if (key !== cur.nameKey && await taken('names', key)) { err.textContent = 'כבר יש משתמש בשם הזה'; return; }
         const batch = F.writeBatch(db);
-        if (phone !== cur.phone) { batch.set(F.doc(db, 'phones', phone), { account: st.acct }); if (cur.phone) batch.delete(F.doc(db, 'phones', cur.phone)); }
+        if (phone !== cur.phone) { batch.set(F.doc(db, 'phones', phone), { account: st.acct, ...(cur.google ? { g: true } : {}) }); if (cur.phone) batch.delete(F.doc(db, 'phones', cur.phone)); }
         if (key !== cur.nameKey) { batch.set(F.doc(db, 'names', key), { account: st.acct }); if (cur.nameKey) batch.delete(F.doc(db, 'names', cur.nameKey)); }
         batch.update(F.doc(db, 'users', st.acct), { firstName, lastName, phone, nameKey: key });
         await batch.commit(); toast('נשמר ✓');
