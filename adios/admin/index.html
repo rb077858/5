@@ -2,70 +2,9 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#1A1442">
-<title>אדיוס · ניהול</title>
-<link rel="stylesheet" href="../adios.css?v=1">
-<link rel="stylesheet" href="admin.css?v=1">
+<title>אדיוס · ניהול עבר</title>
+<meta http-equiv="refresh" content="0; url=/adios/admin/">
 </head>
-<body>
-<main class="wrap wide">
-  <header class="top">
-    <div><span class="logo-s">🛡️</span> <b>אדיוס · ניהול</b></div>
-    <div class="who"><span id="who"></span> <button class="btn small ghost hidden" id="logout">יציאה</button></div>
-  </header>
-
-  <section class="card center" id="login">
-    <h2>כניסת מנהל</h2>
-    <p>כניסה עם Google, רק לחשבון המנהל.</p>
-    <button class="btn" id="google">כניסה עם Google</button>
-    <p class="msg" id="loginMsg"></p>
-  </section>
-
-  <div id="app" class="hidden">
-    <div class="stats">
-      <div class="stat"><b id="sApproved">0</b><span>מאושרים</span></div>
-      <div class="stat pend"><b id="sPending">0</b><span>ממתינים</span></div>
-      <div class="stat blk"><b id="sBlocked">0</b><span>חסומים</span></div>
-      <div class="stat code"><b id="sCodes">0</b><span>קודים פעילים</span></div>
-    </div>
-
-    <nav class="tabs">
-      <button data-tab="users" class="on">משתמשים</button>
-      <button data-tab="codes">קודים להתחברות</button>
-    </nav>
-
-    <section data-pane="users" class="card">
-      <div class="row">
-        <input id="search" placeholder="חיפוש לפי שם או מייל" style="flex:1">
-        <select id="filter">
-          <option value="all">כולם</option>
-          <option value="pending">ממתינים</option>
-          <option value="approved">מאושרים</option>
-          <option value="blocked">חסומים</option>
-        </select>
-      </div>
-      <div class="row add">
-        <input id="addEmail" type="email" placeholder="מייל לאישור מראש (ייכנס מאושר)" style="flex:1">
-        <button class="btn small" id="addBtn">אישור מראש</button>
-      </div>
-      <div id="users" class="list"></div>
-    </section>
-
-    <section data-pane="codes" class="card hidden">
-      <p>מי שנכנס לאפליקציה עם Google ומקליד קוד פעיל מאושר מיד. אפשר להגביל כמה פעמים כל קוד עובד.</p>
-      <div class="row add">
-        <input id="cLabel" placeholder="למי הקוד (לא חובה)" style="flex:1">
-        <input id="cId" placeholder="קוד (ריק = אקראי)" style="width:150px" dir="ltr">
-        <input id="cMax" type="number" min="0" placeholder="מקסימום (0 = בלי)" style="width:150px">
-        <button class="btn small" id="cAdd">יצירת קוד</button>
-      </div>
-      <div id="codes" class="list"></div>
-    </section>
-  </div>
-</main>
-<div id="toast" class="toast"></div>
-<script type="module" src="admin.js?v=1"></script>
-</body>
+<body><p><a href="/adios/admin/">הניהול של אדיוס עבר לכתובת reembir.com/adios/admin</a></p></body>
 </html>
