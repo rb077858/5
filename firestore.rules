@@ -609,5 +609,56 @@ service cloud.firestore {
       allow update: if isAdmin();
       allow delete: if isAdmin() || (chMember() && resource.data.by == chEmail() && resource.data.status == 'open');
     }
+
+    // =================================================================
+    //  אדיוס (אפליקציית חוסם הפרסומות, 22.12.2026): רק משתמשים מאושרים. ניהול: reembir.com/5/adios/admin
+    //  ad_users/{uid} = חשבון Google שנכנס לאפליקציה. status: pending (ממתין), approved (מאושר), blocked (חסום).
+    //  ad_codes/{code} = קוד הצטרפות: active, max (0 = בלי הגבלה), uses, label. מי שמקליד קוד פעיל מאושר מיד.
+    //  ad_invites/{email} = מייל שהמנהל אישר מראש: נכנס עם Google ומאושר מיד.
+    //  המשתמש יכול רק לבקש (pending) או להצטרף עם קוד / אישור מראש. אישור, חסימה ומחיקה רק אצל המנהל.
+    // =================================================================
+    function adGoogle() { return signedIn() && request.auth.token.firebase.sign_in_provider == 'google.com'; }
+    function adCodePath(c) { return /databases/$(database)/documents/ad_codes/$(c); }
+    function adUserPath(u) { return /databases/$(database)/documents/ad_users/$(u); }
+    function adCodeOk(c) {
+      return validCode(c) && exists(adCodePath(c))
+        && get(adCodePath(c)).data.get('active', false) == true
+        && (get(adCodePath(c)).data.get('max', 0) == 0 || get(adCodePath(c)).data.get('uses', 0) < get(adCodePath(c)).data.max)
+        && getAfter(adCodePath(c)).data.get('uses', 0) == get(adCodePath(c)).data.get('uses', 0) + 1;
+    }
+    function adInvited() {
+      return request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/ad_invites/$(request.auth.token.email.lower()));
+    }
+    function adValid(d) {
+      return d.keys().hasOnly(['email', 'name', 'status', 'code', 'at'])
+        && d.email == request.auth.token.email
+        && d.name is string && d.name.size() <= 80
+        && d.at == request.time
+        && ((d.status == 'pending' && !('code' in d))
+          || (d.status == 'approved' && 'code' in d && adCodeOk(d.code))
+          || (d.status == 'approved' && !('code' in d) && adInvited()));
+    }
+    match /ad_users/{uid} {
+      allow get: if isAdmin() || (adGoogle() && request.auth.uid == uid);
+      allow list: if isAdmin();
+      allow create: if isAdmin() || (adGoogle() && request.auth.uid == uid && adValid(request.resource.data));
+      allow update: if isAdmin() || (adGoogle() && request.auth.uid == uid
+        && resource.data.status == 'pending' && request.resource.data.status == 'approved'
+        && adValid(request.resource.data));
+      allow delete: if isAdmin();
+    }
+    match /ad_codes/{c} {
+      allow read, write: if isAdmin();
+      // the one change a user makes: uses + 1, together with joining with this code
+      allow update: if adGoogle()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uses'])
+        && request.resource.data.uses == resource.data.get('uses', 0) + 1
+        && getAfter(adUserPath(request.auth.uid)).data.get('code', '') == c
+        && getAfter(adUserPath(request.auth.uid)).data.at == request.time;
+    }
+    match /ad_invites/{email} {
+      allow read, write: if isAdmin();
+    }
   }
 }
