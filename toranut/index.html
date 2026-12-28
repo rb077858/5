@@ -66,6 +66,11 @@ h1 span{color:#FFB547;display:inline-block;transform:rotate(-3deg)}
 .dh .date{color:var(--muted);font-size:.9rem;font-variant-numeric:tabular-nums}
 .dh .tag{margin-inline-start:auto;font-size:.78rem;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--c)}
 .names{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.when{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:.9rem;color:var(--muted)}
+.when b{color:var(--ink);font-variant-numeric:tabular-nums}
+.day.today .when,.day.today .when b{color:inherit}
+.tonight .arr{color:var(--muted);font-size:.88rem;margin-top:2px}
+.tonight .arr b{color:var(--ink);font-variant-numeric:tabular-nums}
 .names li{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px 12px;font-weight:500}
 .day.past{opacity:.55;box-shadow:none}
 .day.next::before{background:var(--c);opacity:.45}
@@ -108,7 +113,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:18px 16px 4
 </header>
 
 <main class="wrap">
-  <div class="tonight" id="tonight" hidden><span class="ic">🍽️</span><div><div class="lab" id="tLab"></div><div class="who" id="tWho"></div></div></div>
+  <div class="tonight" id="tonight" hidden><span class="ic">🍽️</span><div><div class="lab" id="tLab"></div><div class="who" id="tWho"></div><div class="arr" id="tArr"></div></div></div>
   <div class="weeknav" id="weeknav" hidden>
     <button class="arrow" id="prev" aria-label="השבוע הקודם">›</button>
     <div class="mid"><b id="range"></b><small id="rel"></small></div>
@@ -117,7 +122,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:18px 16px 4
   <div class="days" id="days"><div class="empty">טוען…</div></div>
 </main>
 
-<footer>ראשון עד חמישי, ארבעה תורנים בכל ערב</footer>
+<footer>ראשון עד חמישי, ארבעה תורנים בכל ערב, מגיעים לחדר האוכל ב־18:45</footer>
 
 <script type="module">
 // the shared account of the site: lock the page if the admin closed it to this visitor (central admin → sites)
@@ -137,7 +142,7 @@ const addDays = (dt, n) => new Date(dt.getTime() + n * 864e5);
 const iso = dt => dt.toISOString().slice(0, 10);
 const short = dt => `${dt.getUTCDate()}.${dt.getUTCMonth() + 1}`;
 
-let weeks = [], idx = 0;
+let weeks = [], idx = 0, arrive = "";
 
 function pickWeek(today) {
   // the week that has today in it (Sunday to Saturday), else the next one coming, else the last one
@@ -166,6 +171,7 @@ function render() {
     const nd = addDays(start, ni);
     $("tLab").textContent = nextISO === today ? "הערב בתורנות" : `התורנים הבאים · יום ${DAY_NAMES[nd.getUTCDay()]} ${short(nd)}`;
     $("tWho").textContent = w.days[ni].join(" · ");
+    $("tArr").innerHTML = arrive ? `מגיעים לחדר האוכל ב־<b>${esc(arrive)}</b> לארגן` : "";
   }
   $("tonight").hidden = ni < 0;
 
@@ -176,6 +182,7 @@ function render() {
     return `<section class="day ${cls}" style="animation-delay:${i * 40}ms">
       <div class="dh"><h2>יום ${DAY_NAMES[dt.getUTCDay()]}</h2><span class="date">${short(dt)}</span>${tag ? `<span class="tag">${tag}</span>` : ""}</div>
       <ul class="names">${names.map(n => `<li>${esc(n)}</li>`).join("")}</ul>
+      ${arrive ? `<div class="when">🕡 מגיעים לחדר האוכל ב־<b>${esc(arrive)}</b> לארגן</div>` : ""}
     </section>`;
   }).join("");
 }
@@ -187,8 +194,9 @@ $("prev").onclick = () => { if (idx > 0) { idx--; render(); } };
 $("next").onclick = () => { if (idx < weeks.length - 1) { idx++; render(); } };
 
 try {
-  const data = await (await fetch("weeks.json?v=1", { cache: "no-cache" })).json();
+  const data = await (await fetch("weeks.json?v=2", { cache: "no-cache" })).json();
   $("note").textContent = data.note || "";
+  arrive = data.arrive || "";
   weeks = (data.weeks || []).filter(w => w.start && Array.isArray(w.days)).sort((a, b) => a.start.localeCompare(b.start));
   if (!weeks.length) { $("days").innerHTML = '<div class="empty">עוד אין רשימת תורנים.</div>'; }
   else { idx = pickWeek(todayISO()); $("weeknav").hidden = false; render(); }
