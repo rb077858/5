@@ -16,7 +16,7 @@ import { normPhone, showPhone, nameKey, deviceName } from './util.js?v=1';
 
 export { firebase, normPhone, showPhone, nameKey, deviceName };
 
-const SITE_NAMES = { luz: 'מערכת השעות', quotes: 'ציטוטי השכבה', milim: 'מחזור המלכים במילים', teachers: 'אנשי הצוות', home: 'דף הבית' };
+const SITE_NAMES = { luz: 'מערכת השעות', quotes: 'ציטוטי השכבה', milim: 'מחזור המלכים במילים', teachers: 'אנשי הצוות', toranut: 'תורני ארוחת ערב', home: 'דף הבית' };
 // sites whose access is fixed in code and in firestore.rules, whatever config/site says (private data: staff phone numbers)
 export const FIXED_ACCESS = { teachers: 'verified' };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

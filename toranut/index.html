@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#B4471C">
+<title>תורני ארוחת ערב</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23B4471C'/><text x='32' y='44' font-size='34' text-anchor='middle'>🍽</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Suez+One&family=Rubik:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#F6F3EC;--surface:#FFFFFF;--ink:#1D1930;--muted:#6A6580;--line:#E5E0D4;
+  --c:#B4471C;--soft:#FCEADF;--today-ink:#FFFFFF;
+  --display:"Suez One","Rubik",Georgia,serif;--body:"Rubik",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --shadow:0 1px 2px rgba(29,25,48,.06),0 10px 30px -12px rgba(29,25,48,.22);
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0F0D1C;--surface:#1A1730;--ink:#F1EEFA;--muted:#A49FC2;--line:#2C2850;
+  --c:#FF9466;--soft:#3A2118;--today-ink:#1A0E08;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 30px -12px rgba(0,0,0,.7);color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.55;min-height:100vh}
+a{color:inherit}
+.wrap{max-width:640px;margin:0 auto;padding-inline:16px}
+/* hero: the evening sky of the home page, with a warm table light */
+.hero{position:relative;color:#FBF7EE;background:linear-gradient(180deg,#14112B 0%,#2A2160 70%,#4A2A5E 100%);overflow:hidden;padding-top:max(16px,env(safe-area-inset-top))}
+.stars{position:absolute;inset:0;pointer-events:none}
+.stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;opacity:.7;animation:tw 3.5s ease-in-out infinite}
+@keyframes tw{50%{opacity:.15}}
+.hero-in{position:relative;padding-bottom:clamp(86px,16vw,130px)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:#BDB6E0;font-weight:500;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:6px 12px}
+.back:hover{color:#fff;background:rgba(255,255,255,.08)}
+#accSlot .acc-chip{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:#FBF7EE}
+.kicker{display:inline-flex;align-items:center;gap:8px;margin-top:26px;font-size:.86rem;font-weight:500;color:#FFB547;background:rgba(255,181,71,.12);border:1px solid rgba(255,181,71,.25);padding:5px 12px;border-radius:999px}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(2.6rem,11vw,4rem);line-height:1;margin:14px 0 10px;letter-spacing:-.01em}
+h1 span{color:#FFB547;display:inline-block;transform:rotate(-3deg)}
+.note{margin:0;color:#BDB6E0;font-size:1.05rem;max-width:32ch}
+.plate{position:absolute;top:calc(max(16px,env(safe-area-inset-top)) + 70px);inset-inline-end:max(8px,4vw);width:clamp(84px,22vw,128px);height:auto;filter:drop-shadow(0 0 40px rgba(255,181,71,.35))}
+.hills{position:absolute;inset-inline:0;bottom:-1px;width:100%;height:auto;display:block}
+/* who's on tonight, floating over the hills */
+.tonight{position:relative;margin-top:-58px;background:var(--surface);border-radius:22px;box-shadow:var(--shadow);padding:16px 18px;display:flex;align-items:center;gap:14px}
+.tonight .ic{width:52px;height:52px;border-radius:16px;background:var(--soft);display:grid;place-items:center;font-size:1.6rem;flex:none}
+.tonight .lab{color:var(--muted);font-size:.85rem}
+.tonight .who{font-family:var(--display);font-size:1.3rem;line-height:1.25;color:var(--c)}
+
+/* week picker */
+.weeknav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 0 14px}
+.tonight[hidden]+.weeknav{margin-top:-40px;position:relative}
+.weeknav b{font-weight:600;font-variant-numeric:tabular-nums}
+.weeknav small{display:block;color:var(--muted);font-size:.85rem;font-weight:400}
+.arrow{width:42px;height:42px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;font-size:1.2rem}
+.arrow:disabled{opacity:.35;cursor:default}
+.mid{text-align:center}
+
+/* days */
+.days{display:grid;gap:12px;padding-bottom:12px}
+.day{background:var(--surface);border-radius:20px;padding:16px 18px;box-shadow:var(--shadow);border:1px solid transparent;position:relative;overflow:hidden}
+.day::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:6px;background:var(--line)}
+.dh{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+.dh h2{font-family:var(--display);font-weight:400;font-size:1.35rem;margin:0}
+.dh .date{color:var(--muted);font-size:.9rem;font-variant-numeric:tabular-nums}
+.dh .tag{margin-inline-start:auto;font-size:.78rem;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--c)}
+.names{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.names li{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px 12px;font-weight:500}
+.day.past{opacity:.55;box-shadow:none}
+.day.next::before{background:var(--c);opacity:.45}
+.day.today{background:var(--c);color:var(--today-ink);border-color:var(--c)}
+.day.today::before{display:none}
+.day.today .date{color:inherit;opacity:.8}
+.day.today .tag{background:var(--today-ink);color:var(--c)}
+.day.today .names li{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3);color:inherit}
+@media (prefers-color-scheme: dark){.day.today .names li{background:rgba(0,0,0,.12);border-color:rgba(0,0,0,.2)}}
+.empty{background:var(--surface);border-radius:20px;padding:22px;text-align:center;color:var(--muted);box-shadow:var(--shadow)}
+footer{text-align:center;color:var(--muted);font-size:.85rem;padding:18px 16px 40px}
+@media (prefers-reduced-motion:reduce){.stars i{animation:none}}
+@media (prefers-reduced-motion:no-preference){.day{animation:in .35s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="stars" id="stars" aria-hidden="true"></div>
+  <div class="wrap hero-in">
+  <div class="top">
+    <a class="back" href="../">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      מחזור ה׳
+    </a>
+    <div id="accSlot"></div>
+  </div>
+  <span class="kicker">🍽️ תורנות חדר אוכל</span>
+  <h1>תורני <span>ארוחת ערב</span></h1>
+  <p class="note" id="note"></p>
+  </div>
+  <svg class="plate" viewBox="0 0 120 120" aria-hidden="true">
+    <circle cx="60" cy="60" r="44" fill="#FFE8B0"/><circle cx="60" cy="60" r="31" fill="#FFF6DE" stroke="#F3D58C" stroke-width="2"/>
+    <path d="M12 24v22c0 5 3 8 6 8v42M18 24v18M24 24v22c0 5-3 8-6 8" fill="none" stroke="#FFB547" stroke-width="4" stroke-linecap="round"/>
+    <path d="M106 96V24c-8 4-11 16-11 28 0 7 4 10 11 10" fill="none" stroke="#FFB547" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <svg class="hills" viewBox="0 0 1440 160" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 90 160 50l140 40 180-70 160 70 140-30 170 50 150-60 190 70 150-40v120H0z" fill="#5A47B0" opacity=".5"/>
+    <path d="M0 160V132c120-18 260-34 420-24s330 26 520 12 360-26 500-8v48z" fill="var(--bg)"/>
+  </svg>
+</header>
+
+<main class="wrap">
+  <div class="tonight" id="tonight" hidden><span class="ic">🍽️</span><div><div class="lab" id="tLab"></div><div class="who" id="tWho"></div></div></div>
+  <div class="weeknav" id="weeknav" hidden>
+    <button class="arrow" id="prev" aria-label="השבוע הקודם">›</button>
+    <div class="mid"><b id="range"></b><small id="rel"></small></div>
+    <button class="arrow" id="next" aria-label="השבוע הבא">‹</button>
+  </div>
+  <div class="days" id="days"><div class="empty">טוען…</div></div>
+</main>
+
+<footer>ראשון עד חמישי, ארבעה תורנים בכל ערב</footer>
+
+<script type="module">
+// the shared account of the site: lock the page if the admin closed it to this visitor (central admin → sites)
+import { account } from "../account/account.js?v=9";
+const acc = account("toranut");
+acc.mountChip(document.getElementById("accSlot"));
+acc.gate();
+
+const DAY_NAMES = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// today's date in Israel, as YYYY-MM-DD
+const todayISO = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
+const parse = iso => { const [y, m, d] = iso.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const addDays = (dt, n) => new Date(dt.getTime() + n * 864e5);
+const iso = dt => dt.toISOString().slice(0, 10);
+const short = dt => `${dt.getUTCDate()}.${dt.getUTCMonth() + 1}`;
+
+let weeks = [], idx = 0;
+
+function pickWeek(today) {
+  // the week that has today in it (Sunday to Saturday), else the next one coming, else the last one
+  const t = parse(today);
+  let i = weeks.findIndex(w => t >= parse(w.start) && t < addDays(parse(w.start), 7));
+  if (i < 0) i = weeks.findIndex(w => parse(w.start) > t);
+  return i < 0 ? weeks.length - 1 : i;
+}
+
+function render() {
+  const w = weeks[idx], today = todayISO(), t = parse(today);
+  const start = parse(w.start), end = addDays(start, w.days.length - 1);
+  $("range").textContent = `${short(start)} – ${short(end)}`;
+  const thisWeek = t >= start && t < addDays(start, 7);
+  $("rel").textContent = thisWeek ? "השבוע" : t < start ? "שבוע הבא" : "שבוע שעבר";
+  $("prev").disabled = idx === 0;
+  $("next").disabled = idx === weeks.length - 1;
+
+  // the next evening that still has duty (today counts until the day is over)
+  let nextISO = null;
+  for (let i = 0; i < w.days.length; i++) { const d = iso(addDays(start, i)); if (d >= today) { nextISO = d; break; } }
+
+  // the card over the hills: tonight's (or the next) team, only on the week that has it
+  const ni = nextISO ? w.days.findIndex((_, i) => iso(addDays(start, i)) === nextISO) : -1;
+  if (ni >= 0) {
+    const nd = addDays(start, ni);
+    $("tLab").textContent = nextISO === today ? "הערב בתורנות" : `התורנים הבאים · יום ${DAY_NAMES[nd.getUTCDay()]} ${short(nd)}`;
+    $("tWho").textContent = w.days[ni].join(" · ");
+  }
+  $("tonight").hidden = ni < 0;
+
+  $("days").innerHTML = w.days.map((names, i) => {
+    const dt = addDays(start, i), d = iso(dt);
+    const cls = d === today ? "today" : d < today ? "past" : d === nextISO ? "next" : "";
+    const tag = d === today ? "היום" : (d === nextISO && iso(addDays(t, 1)) === d) ? "מחר" : d === nextISO ? "הבא בתור" : "";
+    return `<section class="day ${cls}" style="animation-delay:${i * 40}ms">
+      <div class="dh"><h2>יום ${DAY_NAMES[dt.getUTCDay()]}</h2><span class="date">${short(dt)}</span>${tag ? `<span class="tag">${tag}</span>` : ""}</div>
+      <ul class="names">${names.map(n => `<li>${esc(n)}</li>`).join("")}</ul>
+    </section>`;
+  }).join("");
+}
+
+// stars
+{ const box = $("stars"); for (let i = 0; i < 36; i++) { const s = document.createElement("i"); s.style.top = Math.random() * 75 + "%"; s.style.left = Math.random() * 100 + "%"; s.style.animationDelay = (Math.random() * 3.5) + "s"; if (Math.random() < .2) s.style.width = s.style.height = "3px"; box.append(s); } }
+
+$("prev").onclick = () => { if (idx > 0) { idx--; render(); } };
+$("next").onclick = () => { if (idx < weeks.length - 1) { idx++; render(); } };
+
+try {
+  const data = await (await fetch("weeks.json?v=1", { cache: "no-cache" })).json();
+  $("note").textContent = data.note || "";
+  weeks = (data.weeks || []).filter(w => w.start && Array.isArray(w.days)).sort((a, b) => a.start.localeCompare(b.start));
+  if (!weeks.length) { $("days").innerHTML = '<div class="empty">עוד אין רשימת תורנים.</div>'; }
+  else { idx = pickWeek(todayISO()); $("weeknav").hidden = false; render(); }
+} catch (e) {
+  $("days").innerHTML = '<div class="empty">לא הצלחתי לטעון את הרשימה. נסו לרענן.</div>';
+}
+</script>
+</body>
+</html>
