@@ -661,15 +661,15 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
-    // ===== pgisha: בקשות לפגישה איתי (reembir.com/pgisha, הקוד במאגר rb077858.github.io) =====
-    // המבקשים מתחברים עם reem.bi (login.reembir.com): הטוקן של Firebase מגיע מ-/api/firebase-token עם sso_site = 'pgisha' ו-sso_email.
+    // ===== meeting: בקשות לפגישה איתי (reembir.com/meeting, הקוד במאגר rb077858.github.io) =====
+    // המבקשים מתחברים עם reem.bi (login.reembir.com): הטוקן של Firebase מגיע מ-/api/firebase-token עם sso_site = 'meeting' ו-sso_email.
     // הגדרות הדף ב-config/meet, והזמנים התפוסים מהיומן ב-config/meetbusy (רק שעות, בלי כותרות): כולם קוראים, רק המנהל כותב.
     // meet_slots/{start}: נעילה של זמן, בלי שום פרט אישי, כדי ששניים לא יבקשו אותו זמן. כולם קוראים.
     // meet_req/{id}: הבקשה עצמה. רק המבקש והמנהל קוראים. המבקש יכול רק לבטל בקשה שמחכה.
     function meetReqPath(id) { return /databases/$(database)/documents/meet_req/$(id); }
     function meetSlotPath(s) { return /databases/$(database)/documents/meet_slots/$(s); }
     function meetUser() {
-      return request.auth != null && request.auth.token.get('sso_site', '') == 'pgisha'
+      return request.auth != null && request.auth.token.get('sso_site', '') == 'meeting'
         && request.auth.token.get('sso_email', '') is string && request.auth.token.get('sso_email', '').size() > 3;
     }
     function mineReq(id) { return request.auth != null && get(meetReqPath(id)).data.uid == request.auth.uid; }
