@@ -660,55 +660,5 @@ service cloud.firestore {
     match /ad_invites/{email} {
       allow read, write: if isAdmin();
     }
-
-    // ===== meeting: בקשות לפגישה איתי (reembir.com/meeting, הקוד במאגר rb077858.github.io) =====
-    // המבקשים מתחברים עם reem.bi (login.reembir.com): הטוקן של Firebase מגיע מ-/api/firebase-token עם sso_site = 'meeting' ו-sso_email.
-    // הגדרות הדף ב-config/meet, והזמנים התפוסים מהיומן ב-config/meetbusy (רק שעות, בלי כותרות): כולם קוראים, רק המנהל כותב.
-    // meet_slots/{start}: נעילה של זמן, בלי שום פרט אישי, כדי ששניים לא יבקשו אותו זמן. כולם קוראים.
-    // meet_req/{id}: הבקשה עצמה. רק המבקש והמנהל קוראים. המבקש יכול רק לבטל בקשה שמחכה.
-    function meetReqPath(id) { return /databases/$(database)/documents/meet_req/$(id); }
-    function meetSlotPath(s) { return /databases/$(database)/documents/meet_slots/$(s); }
-    function meetUser() {
-      return request.auth != null && request.auth.token.get('sso_site', '') == 'meeting'
-        && request.auth.token.get('sso_email', '') is string && request.auth.token.get('sso_email', '').size() > 3;
-    }
-    function mineReq(id) { return request.auth != null && get(meetReqPath(id)).data.uid == request.auth.uid; }
-    match /meet_slots/{s} {
-      allow read: if true;
-      allow create: if meetUser()
-        && request.resource.data.keys().hasOnly(['req', 'end'])
-        && request.resource.data.req is string
-        && getAfter(meetReqPath(request.resource.data.req)).data.start == int(s)
-        && getAfter(meetReqPath(request.resource.data.req)).data.end == request.resource.data.end
-        && getAfter(meetReqPath(request.resource.data.req)).data.uid == request.auth.uid;
-      allow delete: if isAdmin() || (meetUser() && exists(meetReqPath(resource.data.req)) && mineReq(resource.data.req)
-        && getAfter(meetReqPath(resource.data.req)).data.status == 'cancelled');
-      allow update: if isAdmin();
-    }
-    match /meet_req/{id} {
-      allow read: if isAdmin() || (request.auth != null && resource.data.uid == request.auth.uid);
-      allow create: if meetUser()
-        && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'phone', 'start', 'end', 'topic', 'where', 'status', 'createdAt'])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.email == request.auth.token.sso_email
-        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
-        && (!('phone' in request.resource.data) || (request.resource.data.phone is string && request.resource.data.phone.matches('0[0-9]{8,9}')))
-        && request.resource.data.status == 'pending'
-        && request.resource.data.start is int && request.resource.data.end is int
-        && request.resource.data.start > request.time.toMillis()
-        && request.resource.data.start < request.time.toMillis() + 5184000000
-        && request.resource.data.end > request.resource.data.start
-        && request.resource.data.end - request.resource.data.start <= 7200000
-        && request.resource.data.topic is string && request.resource.data.topic.size() <= 300
-        && request.resource.data.where in ['phone', 'video', 'yeshiva']
-        && request.resource.data.createdAt == request.time
-        && getAfter(meetSlotPath(string(request.resource.data.start))).data.req == id;
-      allow update: if isAdmin() || (request.auth != null && resource.data.uid == request.auth.uid
-        && resource.data.status == 'pending'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-        && request.resource.data.status == 'cancelled'
-        && !existsAfter(meetSlotPath(string(resource.data.start))));
-      allow delete: if isAdmin();
-    }
   }
 }
